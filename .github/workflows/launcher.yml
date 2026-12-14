@@ -77,3 +77,6 @@ jobs:
     permissions:
       # Push the built site to the gh-pages branch
       contents: write
+    # The web jobs only receive the github-pages environment secrets when
+    # they are inherited (they can't be passed explicitly from the caller)
+    secrets: inherit
