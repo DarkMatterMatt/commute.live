@@ -40,9 +40,11 @@ let addTripUpdate: (tripUpdate: TripUpdate) => boolean;
 
 let addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
 
-const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000);
+let now: () => number;
 
-const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000);
+const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, () => now());
+
+const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, () => now());
 
 let realtimeApiUrls: NSWSource[];
 let queryApi: QueryApi;
@@ -109,7 +111,7 @@ export async function checkForRealtimeUpdate(): Promise<boolean> {
     if (updateInProgress) {
         return false;
     }
-    if (lastSuccessfulUpdate > Date.now() - (12 * 1000)) {
+    if (lastSuccessfulUpdate > now() - (12 * 1000)) {
         // don't poll more than once every 12 seconds
         return false;
     }
@@ -122,7 +124,7 @@ export async function checkForRealtimeUpdate(): Promise<boolean> {
         }
 
         // received updates
-        lastSuccessfulUpdate = Date.now();
+        lastSuccessfulUpdate = now();
         return true;
     }
     finally {
@@ -133,11 +135,13 @@ export async function checkForRealtimeUpdate(): Promise<boolean> {
 export async function initialize(
     realtimeApiUrls_: NSWSource[],
     queryApi_: QueryApi,
+    now_: () => number,
     addTripUpdate_: (tripUpdate: TripUpdate) => boolean,
     addVehicleUpdate_: (vehicleUpdate: VehiclePosition) => boolean,
 ): Promise<void> {
     realtimeApiUrls = realtimeApiUrls_;
     queryApi = queryApi_;
+    now = now_;
     addTripUpdate = addTripUpdate_;
     addVehicleUpdate = addVehicleUpdate_;
 }
@@ -160,7 +164,7 @@ function onMessage(
         }
         const added = addTripUpdate(tu);
         if (added && trip_update.timestamp != null) {
-            recentTripUpdatesAverageAge.add(Date.now() - (trip_update.timestamp * 1000));
+            recentTripUpdatesAverageAge.add(now() - (trip_update.timestamp * 1000));
         }
         return added;
     }
@@ -169,7 +173,7 @@ function onMessage(
         const vp = fixVehiclePosition(vehicle, keep.vehicle);
         const added = addVehicleUpdate(vp);
         if (added && vehicle.timestamp != null) {
-            recentVehiclePositionsAverageAge.add(Date.now() - (vehicle.timestamp * 1000));
+            recentVehiclePositionsAverageAge.add(now() - (vehicle.timestamp * 1000));
         }
         return added;
     }

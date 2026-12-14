@@ -184,5 +184,5 @@ export async function initializeRealtime(
     realtimeApiUrls: NSWSource[],
     queryApi: QueryApi,
 ) {
-    await initializePolling(realtimeApiUrls, queryApi, addTripUpdate, addVehicleUpdate);
+    await initializePolling(realtimeApiUrls, queryApi, Date.now, addTripUpdate, addVehicleUpdate);
 }
