@@ -2,7 +2,7 @@ import { type Id, type JSONSerializable, TimedMap } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { SqlDatabase, TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
 import type { QueryApi } from "./api";
-import { checkForRealtimeUpdate as checkForRealtimeUpdatePolling, getStatus as getPollingStatus, initialize as initializePolling, type NSWSource } from "./realtime_polling";
+import { type NSWSource, RealtimePoller } from "./realtime_polling";
 import { getRouteIds, getTripIds } from "./static_queries";
 
 const MINUTE = 60 * 1000;
@@ -39,16 +39,18 @@ const tripUpdateListeners = new Set<TripUpdateListener>();
  */
 const vehicleUpdateListeners = new Set<VehicleUpdateListener>();
 
+let poller: RealtimePoller;
+
 export async function getStatus(): Promise<JSONSerializable> {
     return {
         numberOfRecentTripUpdates: tripUpdates.size,
         numberOfRecentVehicleUpdates: vehicleUpdates.size,
-        polling: await getPollingStatus(),
+        polling: await poller.getStatus(),
     };
 }
 
 export async function checkForRealtimeUpdate(): Promise<boolean> {
-    return checkForRealtimeUpdatePolling();
+    return poller.checkForRealtimeUpdate();
 }
 
 export function addTripUpdate(tripUpdate: TripUpdate): boolean {
@@ -184,5 +186,5 @@ export async function initializeRealtime(
     realtimeApiUrls: NSWSource[],
     queryApi: QueryApi,
 ) {
-    await initializePolling(realtimeApiUrls, queryApi, addTripUpdate, addVehicleUpdate);
+    poller = new RealtimePoller({ sources: realtimeApiUrls, queryApi, now: Date.now, addTripUpdate, addVehicleUpdate });
 }
