@@ -42,6 +42,7 @@ jobs:
         run: |
           {
             echo "API_URL=$API_URL"
+            echo "COMMIT_SHA=$GITHUB_SHA"
             echo "GMAPS_KEY=$GMAPS_KEY"
             echo "GTAG_ID=$GTAG_ID"
             echo "LINK_GITHUB=$LINK_GITHUB"
