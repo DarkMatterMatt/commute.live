@@ -36,7 +36,7 @@ jobs:
         run: npm ci
 
       - name: Typecheck TypeScript
-        run: lerna run --scope=*/web typecheck
+        run: npx lerna run --scope=*/web typecheck
 
       - name: Create .env
         run: |
@@ -61,7 +61,7 @@ jobs:
           WS_URL: ${{ secrets.WS_URL }}
 
       - name: 🛠️ Build
-        run: lerna run --scope=*/web build
+        run: npx lerna run --scope=*/web build
 
       - name: 🚀 Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
@@ -96,7 +96,7 @@ jobs:
         run: npm ci
 
       - name: Typecheck TypeScript
-        run: lerna run --scope=*/web typecheck
+        run: npx lerna run --scope=*/web typecheck
 
       - name: Create .env
         run: |
@@ -121,6 +121,6 @@ jobs:
           WS_URL: ${{ secrets.WS_URL }}
 
       - name: 🦔 Percy
-        run: lerna run --scope=*/web percy
+        run: npx lerna run --scope=*/web percy
         env:
           PERCY_TOKEN: ${{ secrets.PERCY_TOKEN }}
