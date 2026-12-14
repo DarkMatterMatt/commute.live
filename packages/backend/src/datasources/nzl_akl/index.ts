@@ -1,11 +1,16 @@
-import env from "~/env";
 import type { DataSource } from "~/types";
+import { createApiClient } from "./api";
 import { makeId, regionCode } from "./id";
 import { checkForRealtimeUpdate, getStatus as getRealtimeStatus, getTripUpdates, getVehicleUpdates, initializeRealtime, registerTripUpdateListener, registerVehicleUpdateListener } from "./realtime";
 import { checkForStaticUpdate, getDatabase, getStatus as getStaticStatus, initializeStatic } from "./static";
 import { getIdByTripId, getRoutesSummary, getRouteSummary, getShapes, getTripIdByTripDetails } from "./static_queries";
 
-const AUCKLAND_TRANSPORT_SUBSCRIPTION_KEY = env.AUCKLAND_TRANSPORT_KEY_DVS;
+export interface AucklandTransportApiKeys {
+    /** Used for APIs: `/v2/realtime-streaming`, and `/trip-allocations/v3`. */
+    dvs: string;
+    /** Used for APIs: `/gtfs/v3`, `/realtime/legacy`, and `/mobile/streaming/v1`. */
+    ptd: string;
+}
 
 const GTFS_URL = "https://gtfs.at.govt.nz/gtfs.zip";
 
@@ -13,63 +18,66 @@ const REALTIME_API_URL = "https://api.at.govt.nz/realtime/legacy";
 
 const STATIC_API_URL = "https://api.at.govt.nz/gtfs/v3";
 
-const WS_URL = "wss://mobile.at.govt.nz/mobile/streaming/v1"
-    + `?subscription_key=${AUCKLAND_TRANSPORT_SUBSCRIPTION_KEY}`;
+const WS_URL = "wss://mobile.at.govt.nz/mobile/streaming/v1";
 
-export const NZL_AKL: DataSource = {
-    code: regionCode,
+export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
+    const wsUrl = `${WS_URL}?subscription_key=${apiKeys.dvs}`;
+    const queryApi = createApiClient(apiKeys.ptd);
+    return {
+        code: regionCode,
 
-    location: { lat: -36.8484, lng: 174.7633 },
+        location: { lat: -36.8484, lng: 174.7633 },
 
-    country: "New Zealand",
+        country: "New Zealand",
 
-    region: "Auckland",
+        region: "Auckland",
 
-    // eslint-disable-next-line max-len
-    attributionHTML: 'Transit information from <a href="https://at.govt.nz/about-us/at-data-sources/">Auckland Transport</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>',
+        // eslint-disable-next-line max-len
+        attributionHTML: 'Transit information from <a href="https://at.govt.nz/about-us/at-data-sources/">Auckland Transport</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>',
 
-    defaultZoom: 13,
+        defaultZoom: 13,
 
-    defaultRouteIds: [makeId("25B"), makeId("70")],
+        defaultRouteIds: [makeId("25B"), makeId("70")],
 
-    checkForRealtimeUpdate,
+        checkForRealtimeUpdate,
 
-    checkForStaticUpdate,
+        checkForStaticUpdate,
 
-    getIdByTripId: tripId =>
-        getIdByTripId(getDatabase(), tripId),
+        getIdByTripId: tripId =>
+            getIdByTripId(getDatabase(), tripId),
 
-    getRouteSummary: id =>
-        getRouteSummary(getDatabase(), id),
+        getRouteSummary: id =>
+            getRouteSummary(getDatabase(), id),
 
-    getRoutesSummary: () =>
-        getRoutesSummary(getDatabase()),
+        getRoutesSummary: () =>
+            getRoutesSummary(getDatabase()),
 
-    getShapes: id =>
-        getShapes(getDatabase(), id),
+        getShapes: id =>
+            getShapes(getDatabase(), id),
 
-    getStatus: async () => ({
-        realtime: await getRealtimeStatus(),
-        static: await getStaticStatus(),
-    }),
+        getStatus: async () => ({
+            realtime: await getRealtimeStatus(),
+            static: await getStaticStatus(),
+        }),
 
-    getTripIdByTripDetails: (routeId, directionId, startTime) =>
-        getTripIdByTripDetails(getDatabase(), routeId, directionId, startTime),
+        getTripIdByTripDetails: (routeId, directionId, startTime) =>
+            getTripIdByTripDetails(getDatabase(), routeId, directionId, startTime),
 
-    getTripUpdates: shortName =>
-        getTripUpdates(getDatabase(), shortName),
+        getTripUpdates: shortName =>
+            getTripUpdates(getDatabase(), shortName),
 
-    getVehicleUpdates: shortName =>
-        getVehicleUpdates(getDatabase(), shortName),
+        getVehicleUpdates: shortName =>
+            getVehicleUpdates(getDatabase(), shortName),
 
-    initialize: async cacheDir => {
-        await Promise.all([
-            initializeRealtime(cacheDir, WS_URL, REALTIME_API_URL),
-            initializeStatic(cacheDir, GTFS_URL, STATIC_API_URL),
-        ]);
-    },
+        initialize: async cacheDir => {
+            await Promise.all([
+                initializeRealtime(cacheDir, wsUrl, REALTIME_API_URL, queryApi),
+                initializeStatic(cacheDir, GTFS_URL, STATIC_API_URL, queryApi),
+            ]);
+        },
 
-    registerTripUpdateListener,
+        registerTripUpdateListener,
 
-    registerVehicleUpdateListener,
-};
+        registerVehicleUpdateListener,
+    };
+}
