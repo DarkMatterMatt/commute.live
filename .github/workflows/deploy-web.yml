@@ -11,17 +11,20 @@ jobs:
   build:
     environment: github-pages
     runs-on: ubuntu-latest
+    permissions:
+      # Push the built site to the gh-pages branch
+      contents: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
 
       - name: Cache node modules
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           # npm cache files are stored in `~/.npm` on Linux/macOS
           path: ~/.npm
@@ -36,22 +39,32 @@ jobs:
         run: lerna run --scope=*/web typecheck
 
       - name: Create .env
-        uses: SpicyPizza/create-envfile@v2
-        with:
-          envkey_API_URL: ${{ secrets.API_URL }}
-          envkey_GMAPS_KEY: ${{ secrets.GMAPS_KEY }}
-          envkey_GTAG_ID: ${{ secrets.GTAG_ID }}
-          envkey_LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
-          envkey_LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
-          envkey_LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
-          envkey_PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
-          envkey_WS_URL: ${{ secrets.WS_URL }}
+        run: |
+          {
+            echo "API_URL=$API_URL"
+            echo "GMAPS_KEY=$GMAPS_KEY"
+            echo "GTAG_ID=$GTAG_ID"
+            echo "LINK_GITHUB=$LINK_GITHUB"
+            echo "LINK_GITHUB_CLIENT=$LINK_GITHUB_CLIENT"
+            echo "LINK_GITHUB_SERVER=$LINK_GITHUB_SERVER"
+            echo "PWA_BASE_URL=$PWA_BASE_URL"
+            echo "WS_URL=$WS_URL"
+          } > .env
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          GMAPS_KEY: ${{ secrets.GMAPS_KEY }}
+          GTAG_ID: ${{ secrets.GTAG_ID }}
+          LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
+          LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
+          LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
+          PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
+          WS_URL: ${{ secrets.WS_URL }}
 
       - name: 🛠️ Build
         run: lerna run --scope=*/web build
 
       - name: 🚀 Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./packages/web/dist
@@ -59,17 +72,19 @@ jobs:
   percy:
     environment: github-pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
 
       - name: Cache node modules
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           # npm cache files are stored in `~/.npm` on Linux/macOS
           path: ~/.npm
@@ -84,16 +99,26 @@ jobs:
         run: lerna run --scope=*/web typecheck
 
       - name: Create .env
-        uses: SpicyPizza/create-envfile@v2
-        with:
-          envkey_API_URL: ${{ secrets.API_URL }}
-          envkey_GMAPS_KEY: ${{ secrets.PERCY_GMAPS_KEY }}
-          envkey_GTAG_ID: ${{ secrets.GTAG_ID }}
-          envkey_LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
-          envkey_LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
-          envkey_LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
-          envkey_PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
-          envkey_WS_URL: ${{ secrets.WS_URL }}
+        run: |
+          {
+            echo "API_URL=$API_URL"
+            echo "GMAPS_KEY=$GMAPS_KEY"
+            echo "GTAG_ID=$GTAG_ID"
+            echo "LINK_GITHUB=$LINK_GITHUB"
+            echo "LINK_GITHUB_CLIENT=$LINK_GITHUB_CLIENT"
+            echo "LINK_GITHUB_SERVER=$LINK_GITHUB_SERVER"
+            echo "PWA_BASE_URL=$PWA_BASE_URL"
+            echo "WS_URL=$WS_URL"
+          } > .env
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          GMAPS_KEY: ${{ secrets.PERCY_GMAPS_KEY }}
+          GTAG_ID: ${{ secrets.GTAG_ID }}
+          LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
+          LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
+          LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
+          PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
+          WS_URL: ${{ secrets.WS_URL }}
 
       - name: 🦔 Percy
         run: lerna run --scope=*/web percy
