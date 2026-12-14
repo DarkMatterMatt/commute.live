@@ -10,13 +10,14 @@ import Graceful from "node-graceful";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
-import { queryApiPtd } from "./api";
+import type { QueryApi } from "./api";
 import { makeId } from "./id";
 
 const log = getLogger("NZLAKL/static");
 
 let gtfsUrl: string;
 let staticApiUrl: string;
+let queryApi: QueryApi;
 
 let cacheDir: string;
 
@@ -66,10 +67,16 @@ async function getLastUpdate(): Promise<null | Date> {
 /**
  * Open database (load from remote source if local cache does not exist).
  */
-export async function initializeStatic(cacheDir_: string, gtfsUrl_: string, staticApiUrl_: string): Promise<void> {
+export async function initializeStatic(
+    cacheDir_: string,
+    gtfsUrl_: string,
+    staticApiUrl_: string,
+    queryApi_: QueryApi,
+): Promise<void> {
     cacheDir = cacheDir_;
     gtfsUrl = gtfsUrl_;
     staticApiUrl = staticApiUrl_;
+    queryApi = queryApi_;
 
     await checkForStaticUpdate();
 
@@ -180,7 +187,7 @@ async function postImport(db: SqlDatabase): Promise<void> {
 }
 
 async function queryGtfs<T>(url: string): Promise<T> {
-    const res = await queryApiPtd(`${staticApiUrl}/${url}`);
+    const res = await queryApi(`${staticApiUrl}/${url}`);
     if (res.status !== 200) {
         throw new Error(`Got status ${res.status} from ${url}`);
     }

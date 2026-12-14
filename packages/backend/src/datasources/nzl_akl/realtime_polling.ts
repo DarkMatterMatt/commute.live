@@ -3,7 +3,7 @@ import WebSocket from "ws";
 import { RollingAverageByTime } from "~/helpers";
 import { getLogger } from "~/log";
 import type { FeedEntity, TripUpdate, VehiclePosition } from "~/types";
-import { queryApiPtd } from "./api";
+import type { QueryApi } from "./api";
 import { type AucklandTransportData, fixTripUpdate, fixVehiclePosition, getReadyState } from "./realtime_websocket";
 
 const log = getLogger("NZLAKL/realtime/poll");
@@ -17,6 +17,7 @@ const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000);
 const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000);
 
 let realtimeApiUrl: string;
+let queryApi: QueryApi;
 let updateInProgress = false;
 let lastSuccessfulUpdate = 0;
 
@@ -46,7 +47,7 @@ export async function getStatus(): Promise<JSONSerializable> {
 }
 
 async function queryRealtime<T>(url: string): Promise<T> {
-    const res = await queryApiPtd(url);
+    const res = await queryApi(url);
     if (res.status !== 200) {
         throw new Error(`Got status ${res.status} from ${url}`);
     }
@@ -96,10 +97,12 @@ export async function checkForRealtimeUpdate(): Promise<boolean> {
 
 export async function initialize(
     realtimeApiUrl_: string,
+    queryApi_: QueryApi,
     addTripUpdate_: (tripUpdate: TripUpdate) => boolean,
     addVehicleUpdate_: (vehicleUpdate: VehiclePosition) => boolean,
 ): Promise<void> {
     realtimeApiUrl = realtimeApiUrl_;
+    queryApi = queryApi_;
     addTripUpdate = addTripUpdate_;
     addVehicleUpdate = addVehicleUpdate_;
 }

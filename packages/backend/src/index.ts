@@ -71,7 +71,13 @@ async function getIdForTrip(
 
     log.info("Initializing regions.");
     const cacheDir = env.CACHE_DIR;
-    await initializeRegions(join(cacheDir, "regions"), env.ENABLED_REGIONS, { nsw: env.NSW_KEY });
+    await initializeRegions(join(cacheDir, "regions"), env.ENABLED_REGIONS, {
+        aucklandTransport: {
+            dvs: env.AUCKLAND_TRANSPORT_KEY_DVS,
+            ptd: env.AUCKLAND_TRANSPORT_KEY_PTD,
+        },
+        nsw: env.NSW_KEY,
+    });
 
     log.info("Looking for static updates.");
     await checkForStaticUpdates();
