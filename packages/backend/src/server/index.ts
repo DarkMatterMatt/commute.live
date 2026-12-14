@@ -1,9 +1,8 @@
 import { URLSearchParams } from "node:url";
 import type { Id, RegionCode } from "@commutelive/common";
 import Graceful from "node-graceful";
-import uWS, { type us_listen_socket } from "uWebSockets.js";
+import uWS, { type TemplatedApp, type us_listen_socket } from "uWebSockets.js";
 import { getStatus as getDataSourcesStatus, getMQTTForTripUpdates, getMQTTForVehicleUpdates } from "~/datasources/";
-import env from "~/env";
 import { getLogger } from "~/log";
 import type { DataSource, TripUpdate, VehiclePosition, WebSocket, WSUserData } from "~/types";
 import apiRoutes, { defaultRoute as defaultApiRoute, initialize as initializeGetRoutes } from "./api/";
@@ -16,7 +15,14 @@ const WS_CODE_CLOSE_GOING_AWAY = 1001;
 
 const log = getLogger("server");
 
+export interface SslConfig {
+    certFile: string;
+    keyFile: string;
+}
+
 export interface StartOpts {
+    port: number;
+    ssl: SslConfig | undefined;
     availableRegions: RegionCode[];
     getRegion: (region: string) => DataSource | null;
     regions: DataSource[];
@@ -24,18 +30,25 @@ export interface StartOpts {
     initializeWebSocketRouteOpts: WebSocketRouteInitializeOpts;
 }
 
-const app = env.USE_SSL ? uWS.SSLApp({
-    key_file_name: env.SSL_KEY_FILE,
-    cert_file_name: env.SSL_CERT_FILE,
-}) : uWS.App();
+export interface Server {
+    publishTripUpdate: (id: Id, tu: TripUpdate) => void;
+    publishVehiclePosition: (id: Id, vp: VehiclePosition) => void;
+}
 
 export async function startServer({
+    port,
+    ssl,
     availableRegions,
     getRegion,
     regions,
     initializeGetRouteOpts,
     initializeWebSocketRouteOpts,
-}: StartOpts): Promise<void> {
+}: StartOpts): Promise<Server> {
+    const app = ssl == null ? uWS.App() : uWS.SSLApp({
+        key_file_name: ssl.keyFile,
+        cert_file_name: ssl.certFile,
+    });
+
     await initializeGetRoutes(initializeGetRouteOpts);
     await initializeWsRoutes(initializeWebSocketRouteOpts);
 
@@ -141,21 +154,26 @@ export async function startServer({
         }));
     });
 
-    app.listen(env.PORT, token => {
+    app.listen(port, token => {
         if (token) {
             listenSocket = token;
-            log.info(`Listening to port ${env.PORT}.`);
+            log.info(`Listening to port ${port}.`);
         }
     });
+
+    return {
+        publishTripUpdate: (id, tu) => publishTripUpdate(app, id, tu),
+        publishVehiclePosition: (id, vp) => publishVehiclePosition(app, id, vp),
+    };
 }
 
-export function publishVehiclePosition(id: Id, vp: VehiclePosition): void {
+function publishVehiclePosition(app: TemplatedApp, id: Id, vp: VehiclePosition): void {
     const mqtt = getMQTTForVehicleUpdates(id);
     const data = JSON.stringify(convertVehiclePosition(id, vp));
     app.publish(mqtt, data);
 }
 
-export function publishTripUpdate(id: Id, tu: TripUpdate): void {
+function publishTripUpdate(app: TemplatedApp, id: Id, tu: TripUpdate): void {
     const mqtt = getMQTTForTripUpdates(id);
     const data = JSON.stringify(convertTripUpdate(id, tu));
     app.publish(mqtt, data);

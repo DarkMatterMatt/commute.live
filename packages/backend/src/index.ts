@@ -6,7 +6,7 @@ import Graceful from "node-graceful";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";
 import env from "~/env";
 import { addFileLogging, getLogger } from "~/log";
-import { publishTripUpdate, publishVehiclePosition, startServer } from "~/server/";
+import { startServer } from "~/server/";
 import type { DataSource, TripDescriptor, TripUpdate, VehiclePosition } from "~/types/";
 
 const LOG_TRIP_NOT_FOUND_FOR_TRIP_UPDATE = true;
@@ -85,7 +85,9 @@ async function getIdForTrip(
 
     log.info("Starting web server.");
     const regionsList = [...regions.values()];
-    await startServer({
+    const server = await startServer({
+        port: env.PORT,
+        ssl: env.USE_SSL ? { certFile: env.SSL_CERT_FILE, keyFile: env.SSL_KEY_FILE } : undefined,
         availableRegions: [...regions.keys()],
         getRegion,
         regions: regionsList,
@@ -104,7 +106,7 @@ async function getIdForTrip(
         ds.registerTripUpdateListener(async update => {
             const id = await getIdForTrip(ds, update, LOG_TRIP_NOT_FOUND_FOR_TRIP_UPDATE);
             if (id != null) {
-                publishTripUpdate(id, update);
+                server.publishTripUpdate(id, update);
             }
         });
     });
@@ -118,7 +120,7 @@ async function getIdForTrip(
         ds.registerVehicleUpdateListener(async update => {
             const id = await getIdForTrip(ds, update, LOG_TRIP_NOT_FOUND_FOR_VEHICLE_UPDATE);
             if (id != null) {
-                publishVehiclePosition(id, update);
+                server.publishVehiclePosition(id, update);
             }
         });
     });
