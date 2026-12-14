@@ -9,6 +9,7 @@ const file = makeValidator(x => (accessSync(x, constants.R_OK), x));
 export interface Config {
     apiKeys: RegionApiKeys;
     cacheDir: string;
+    commit: string | undefined;
     enabledRegions: "all" | string[];
     fetchUrlWhenLoaded: string | undefined;
     logFormat: string;
@@ -38,6 +39,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         AUCKLAND_TRANSPORT_KEY_PTD: str(),
         NSW_KEY: str(),
         CACHE_DIR: dir({ default: "cache" }),
+        COMMIT_SHA: str({ default: undefined }),
         FETCH_URL_WHEN_LOADED: str({ default: undefined }),
         LOG_FORMAT: str({ default: "%DATE%.log" }),
         PORT: port({ default: 9001 }),
@@ -55,6 +57,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
             nsw: raw.NSW_KEY,
         },
         cacheDir: raw.CACHE_DIR,
+        // the Docker image sets COMMIT_SHA to an empty string when it's built without one
+        commit: raw.COMMIT_SHA || undefined,
         enabledRegions: raw.ENABLED_REGIONS,
         fetchUrlWhenLoaded: raw.FETCH_URL_WHEN_LOADED,
         logFormat: raw.LOG_FORMAT,

@@ -75,5 +75,9 @@ COPY --from=builder /app/packages/backend/dist/ dist/
 # uWebSockets.js is fussy; test that it loads
 RUN node -e "require('uWebSockets.js')"
 
+# Record the commit this image was built from.
+ARG COMMIT_SHA
+ENV COMMIT_SHA=$COMMIT_SHA
+
 # Set start command.
 CMD ["npm", "start"]
