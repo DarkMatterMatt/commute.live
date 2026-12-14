@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import { clearInterval, setInterval } from "node:timers";
 import { type Id, TimedMap } from "@commutelive/common";
+import dotenv from "dotenv";
 import fetch from "node-fetch";
 import Graceful from "node-graceful";
+import { type Config, loadConfig } from "~/config";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";
-import env from "~/env";
 import { addFileLogging, getLogger } from "~/log";
 import { startServer } from "~/server/";
 import type { DataSource, TripDescriptor, TripUpdate, VehiclePosition } from "~/types/";
@@ -67,17 +68,20 @@ async function getIdForTrip(
 }
 
 (async () => {
-    addFileLogging(env.LOG_FORMAT);
+    dotenv.config();
+    let config: Config;
+    try {
+        config = loadConfig(process.env);
+    }
+    catch (err) {
+        log.error("Invalid configuration.", err);
+        process.exit(1);
+    }
+    addFileLogging(config.logFormat);
 
     log.info("Initializing regions.");
-    const cacheDir = env.CACHE_DIR;
-    await initializeRegions(join(cacheDir, "regions"), env.ENABLED_REGIONS, {
-        aucklandTransport: {
-            dvs: env.AUCKLAND_TRANSPORT_KEY_DVS,
-            ptd: env.AUCKLAND_TRANSPORT_KEY_PTD,
-        },
-        nsw: env.NSW_KEY,
-    });
+    const { cacheDir } = config;
+    await initializeRegions(join(cacheDir, "regions"), config.enabledRegions, config.apiKeys);
 
     log.info("Looking for static updates.");
     await checkForStaticUpdates();
@@ -92,8 +96,8 @@ async function getIdForTrip(
     log.info("Starting web server.");
     const regionsList = [...regions.values()];
     const server = await startServer({
-        port: env.PORT,
-        ssl: env.USE_SSL ? { certFile: env.SSL_CERT_FILE, keyFile: env.SSL_KEY_FILE } : undefined,
+        port: config.port,
+        ssl: config.ssl,
         availableRegions: [...regions.keys()],
         getRegion,
         regions: regionsList,
@@ -136,8 +140,8 @@ async function getIdForTrip(
         }
     }
 
-    if (env.FETCH_URL_WHEN_LOADED != null) {
+    if (config.fetchUrlWhenLoaded != null) {
         log.info("Signalling that we are ready for action!");
-        await fetch(env.FETCH_URL_WHEN_LOADED);
+        await fetch(config.fetchUrlWhenLoaded);
     }
 })();
