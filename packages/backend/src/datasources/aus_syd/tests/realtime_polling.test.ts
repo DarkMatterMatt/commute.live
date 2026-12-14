@@ -3,7 +3,7 @@ import { Response } from "node-fetch";
 import { CongestionLevel, TripDescriptor$ScheduleRelationship, type VehiclePosition, VehicleStopStatus } from "~/types";
 import type { QueryApi } from "../api";
 import { FeedMessage, VehiclePosition_OccupancyStatus } from "../gtfs-realtime.generated";
-import { checkForRealtimeUpdate, initialize } from "../realtime_polling";
+import { RealtimePoller } from "../realtime_polling";
 import { lightrail_cbdandsoutheast } from "../sources/";
 
 // lightrail_cbdandsoutheast.pb is a response from the real feed, captured at this time
@@ -40,13 +40,7 @@ function aFakeApi(feed: Buffer, requestedUrls: string[]): QueryApi {
     };
 }
 
-describe("checkForRealtimeUpdate", () => {
-    // the module remembers its last update, so each test starts a minute after the previous one
-    let time = SNAPSHOT_TIME;
-    beforeEach(() => {
-        time += 60_000;
-    });
-
+describe("RealtimePoller.checkForRealtimeUpdate", () => {
     it("decodes every vehicle position in the feed", async () => {
         const requestedUrls: string[] = [];
         const queryApi = aFakeApi(aLightRailSnapshot(), requestedUrls);
@@ -55,9 +49,15 @@ describe("checkForRealtimeUpdate", () => {
             vehicleUpdates.push(vp);
             return true;
         };
-        await initialize([lightrail_cbdandsoutheast], queryApi, () => time, () => true, addVehicleUpdate);
+        const poller = new RealtimePoller({
+            sources: [lightrail_cbdandsoutheast],
+            queryApi,
+            now: () => SNAPSHOT_TIME,
+            addTripUpdate: () => true,
+            addVehicleUpdate,
+        });
 
-        const updated = await checkForRealtimeUpdate();
+        const updated = await poller.checkForRealtimeUpdate();
 
         expect(updated).toBe(true);
         expect(requestedUrls).toEqual([lightrail_cbdandsoutheast.url]);
@@ -85,9 +85,15 @@ describe("checkForRealtimeUpdate", () => {
             vehicleUpdates.push(vp);
             return true;
         };
-        await initialize([lightrail_cbdandsoutheast], queryApi, () => time, () => true, addVehicleUpdate);
+        const poller = new RealtimePoller({
+            sources: [lightrail_cbdandsoutheast],
+            queryApi,
+            now: () => SNAPSHOT_TIME,
+            addTripUpdate: () => true,
+            addVehicleUpdate,
+        });
 
-        await checkForRealtimeUpdate();
+        await poller.checkForRealtimeUpdate();
 
         const expectedPosition = { ...FIRST_SNAPSHOT_POSITION, bearing: 270 };
         const expectedVehiclePosition = { ...FIRST_SNAPSHOT_VEHICLE, position: expectedPosition };
@@ -97,13 +103,20 @@ describe("checkForRealtimeUpdate", () => {
     it("waits 12 seconds after a successful update before polling again", async () => {
         const requestedUrls: string[] = [];
         const queryApi = aFakeApi(aLightRailSnapshot(), requestedUrls);
-        await initialize([lightrail_cbdandsoutheast], queryApi, () => time, () => true, () => true);
+        let time = SNAPSHOT_TIME;
+        const poller = new RealtimePoller({
+            sources: [lightrail_cbdandsoutheast],
+            queryApi,
+            now: () => time,
+            addTripUpdate: () => true,
+            addVehicleUpdate: () => true,
+        });
 
-        expect(await checkForRealtimeUpdate()).toBe(true);
+        expect(await poller.checkForRealtimeUpdate()).toBe(true);
         time += 11_999;
-        expect(await checkForRealtimeUpdate()).toBe(false);
+        expect(await poller.checkForRealtimeUpdate()).toBe(false);
         time += 2;
-        expect(await checkForRealtimeUpdate()).toBe(true);
+        expect(await poller.checkForRealtimeUpdate()).toBe(true);
 
         expect(requestedUrls).toHaveLength(2);
     });

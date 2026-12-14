@@ -36,32 +36,16 @@ export type NSWSource = {
     keep: Booleaned<FeedEntityV2>,
 };
 
-let addTripUpdate: (tripUpdate: TripUpdate) => boolean;
-
-let addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
-
-let now: () => number;
-
-const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, () => now());
-
-const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, () => now());
-
-let realtimeApiUrls: NSWSource[];
-let queryApi: QueryApi;
-let updateInProgress = false;
-let lastSuccessfulUpdate = 0;
+interface RealtimePollerOpts {
+    sources: NSWSource[];
+    queryApi: QueryApi;
+    now: () => number;
+    addTripUpdate: (tripUpdate: TripUpdate) => boolean;
+    addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
+}
 
 function shouldPoll(): boolean {
     return true;
-}
-
-export async function getStatus(): Promise<JSONSerializable> {
-    return {
-        lastSuccessfulUpdate,
-        shouldPoll: shouldPoll(),
-        recentTripUpdatesAverageAge: recentTripUpdatesAverageAge.getAverage(),
-        recentVehiclePositionsAverageAge: recentVehiclePositionsAverageAge.getAverage(),
-    };
 }
 
 const memoGetDirectionIdByTripId = timedMemo((tripId: string) => {
@@ -76,109 +60,118 @@ const memoGetDirectionIdByTripId = timedMemo((tripId: string) => {
     }
 }, 24 * 60 * 1000);
 
-async function queryApiAndDecode(
-    url: string,
-    decode: (buf: Uint8Array) => FeedMessageV1 | FeedMessageV2,
-): Promise<FeedEntityV1[] | FeedEntityV2[]> {
-    const res = await queryApi(url);
-    if (res.status !== 200) {
-        throw new Error(`Got status ${res.status} from ${url}`);
-    }
-    return decode(new Uint8Array(await res.arrayBuffer())).entity;
-}
+export class RealtimePoller {
+    private readonly recentTripUpdatesAverageAge: RollingAverageByTime;
+    private readonly recentVehiclePositionsAverageAge: RollingAverageByTime;
+    private updateInProgress = false;
+    private lastSuccessfulUpdate = 0;
 
-async function processUrl({ url, decode, keep }: NSWSource): Promise<number> {
-    try {
-        const updates = await queryApiAndDecode(url, decode);
-        return sum(updates.map(u => onMessage(u, keep) ? 1 : 0));
+    public constructor(
+        private readonly opts: RealtimePollerOpts,
+    ) {
+        this.recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, opts.now);
+        this.recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, opts.now);
     }
-    catch (err) {
-        if (err instanceof Error && err.message.startsWith("Got status 503")) {
-            // we (sadly) expect to receive 503 errors
-            log.warn("Error looking for realtime updates", err.message);
-        }
-        else {
-            log.error("Error looking for realtime updates", url, err);
-        }
-        return 0;
-    }
-}
 
-export async function checkForRealtimeUpdate(): Promise<boolean> {
-    if (!shouldPoll()) {
-        return false;
+    public async getStatus(): Promise<JSONSerializable> {
+        return {
+            lastSuccessfulUpdate: this.lastSuccessfulUpdate,
+            shouldPoll: shouldPoll(),
+            recentTripUpdatesAverageAge: this.recentTripUpdatesAverageAge.getAverage(),
+            recentVehiclePositionsAverageAge: this.recentVehiclePositionsAverageAge.getAverage(),
+        };
     }
-    if (updateInProgress) {
-        return false;
-    }
-    if (lastSuccessfulUpdate > now() - (12 * 1000)) {
-        // don't poll more than once every 12 seconds
-        return false;
-    }
-    updateInProgress = true;
 
-    try {
-        const updated = sum(await Promise.all(realtimeApiUrls.map(processUrl)));
-        if (updated === 0) {
+    public async checkForRealtimeUpdate(): Promise<boolean> {
+        if (!shouldPoll()) {
             return false;
         }
-
-        // received updates
-        lastSuccessfulUpdate = now();
-        return true;
-    }
-    finally {
-        updateInProgress = false;
-    }
-}
-
-export async function initialize(
-    realtimeApiUrls_: NSWSource[],
-    queryApi_: QueryApi,
-    now_: () => number,
-    addTripUpdate_: (tripUpdate: TripUpdate) => boolean,
-    addVehicleUpdate_: (vehicleUpdate: VehiclePosition) => boolean,
-): Promise<void> {
-    realtimeApiUrls = realtimeApiUrls_;
-    queryApi = queryApi_;
-    now = now_;
-    addTripUpdate = addTripUpdate_;
-    addVehicleUpdate = addVehicleUpdate_;
-}
-
-/**
- * Received a message.
- */
-function onMessage(
-    data: FeedEntityV1 | FeedEntityV2,
-    keep: Booleaned<FeedEntityV1 | FeedEntityV2>,
-): boolean {
-    // NOTE: NSW sometimes provides incorrect bearing & directionIds
-
-    const { id: _id, trip_update, vehicle, alert: _alert } = data;
-
-    if (keep.trip_update && trip_update != null) {
-        const tu = fixTripUpdate(trip_update, keep.trip_update); // result is null if tu.trip is null.
-        if (tu == null) {
+        if (this.updateInProgress) {
             return false;
         }
-        const added = addTripUpdate(tu);
-        if (added && trip_update.timestamp != null) {
-            recentTripUpdatesAverageAge.add(now() - (trip_update.timestamp * 1000));
+        if (this.lastSuccessfulUpdate > this.opts.now() - (12 * 1000)) {
+            // don't poll more than once every 12 seconds
+            return false;
         }
-        return added;
+        this.updateInProgress = true;
+
+        try {
+            const updated = sum(await Promise.all(this.opts.sources.map(source => this.processUrl(source))));
+            if (updated === 0) {
+                return false;
+            }
+
+            // received updates
+            this.lastSuccessfulUpdate = this.opts.now();
+            return true;
+        }
+        finally {
+            this.updateInProgress = false;
+        }
     }
 
-    if (keep.vehicle && vehicle != null) {
-        const vp = fixVehiclePosition(vehicle, keep.vehicle);
-        const added = addVehicleUpdate(vp);
-        if (added && vehicle.timestamp != null) {
-            recentVehiclePositionsAverageAge.add(now() - (vehicle.timestamp * 1000));
+    private async queryApiAndDecode(
+        url: string,
+        decode: (buf: Uint8Array) => FeedMessageV1 | FeedMessageV2,
+    ): Promise<FeedEntityV1[] | FeedEntityV2[]> {
+        const res = await this.opts.queryApi(url);
+        if (res.status !== 200) {
+            throw new Error(`Got status ${res.status} from ${url}`);
         }
-        return added;
+        return decode(new Uint8Array(await res.arrayBuffer())).entity;
     }
 
-    return false;
+    private async processUrl({ url, decode, keep }: NSWSource): Promise<number> {
+        try {
+            const updates = await this.queryApiAndDecode(url, decode);
+            return sum(updates.map(u => this.onMessage(u, keep) ? 1 : 0));
+        }
+        catch (err) {
+            if (err instanceof Error && err.message.startsWith("Got status 503")) {
+                // we (sadly) expect to receive 503 errors
+                log.warn("Error looking for realtime updates", err.message);
+            }
+            else {
+                log.error("Error looking for realtime updates", url, err);
+            }
+            return 0;
+        }
+    }
+
+    /**
+     * Received a message.
+     */
+    private onMessage(
+        data: FeedEntityV1 | FeedEntityV2,
+        keep: Booleaned<FeedEntityV1 | FeedEntityV2>,
+    ): boolean {
+        // NOTE: NSW sometimes provides incorrect bearing & directionIds
+
+        const { id: _id, trip_update, vehicle, alert: _alert } = data;
+
+        if (keep.trip_update && trip_update != null) {
+            const tu = fixTripUpdate(trip_update, keep.trip_update); // result is null if tu.trip is null.
+            if (tu == null) {
+                return false;
+            }
+            const added = this.opts.addTripUpdate(tu);
+            if (added && trip_update.timestamp != null) {
+                this.recentTripUpdatesAverageAge.add(this.opts.now() - (trip_update.timestamp * 1000));
+            }
+            return added;
+        }
+
+        if (keep.vehicle && vehicle != null) {
+            const vp = fixVehiclePosition(vehicle, keep.vehicle);
+            const added = this.opts.addVehicleUpdate(vp);
+            if (added && vehicle.timestamp != null) {
+                this.recentVehiclePositionsAverageAge.add(this.opts.now() - (vehicle.timestamp * 1000));
+            }
+            return added;
+        }
+
+        return false;
+    }
 }
 
 function fixPosition(
