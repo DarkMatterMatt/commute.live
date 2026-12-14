@@ -61,17 +61,14 @@ const memoGetDirectionIdByTripId = timedMemo((tripId: string) => {
 }, 24 * 60 * 1000);
 
 export class RealtimePoller {
-    private readonly recentTripUpdatesAverageAge: RollingAverageByTime;
-    private readonly recentVehiclePositionsAverageAge: RollingAverageByTime;
+    private readonly recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
+    private readonly recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
     private updateInProgress = false;
     private lastSuccessfulUpdate = 0;
 
     public constructor(
         private readonly opts: RealtimePollerOpts,
-    ) {
-        this.recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, opts.now);
-        this.recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, opts.now);
-    }
+    ) {}
 
     public async getStatus(): Promise<JSONSerializable> {
         return {
