@@ -31,6 +31,12 @@ describe("loadConfig", () => {
         expect(() => loadConfig(env)).toThrow("NSW_KEY is missing");
     });
 
+    it("reads the build commit from COMMIT_SHA", () => {
+        const env = { ...requiredEnv, COMMIT_SHA: "4f5dc0fddc6459ad166c1ee3ec9fad031b289f53" };
+
+        expect(loadConfig(env).commit).toBe("4f5dc0fddc6459ad166c1ee3ec9fad031b289f53");
+    });
+
     it("treats an empty COMMIT_SHA as unset", () => {
         const env = { ...requiredEnv, COMMIT_SHA: "" };
 
