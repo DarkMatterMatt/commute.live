@@ -4,7 +4,6 @@ import jsonStringify_ from "fast-safe-stringify";
 import { type TransformableInfo } from "logform";
 import { createLogger, format, transports } from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
-import env from "./env";
 
 const logLevels = ["debug", "verbose", "info", "warn", "error"] as const;
 
@@ -80,15 +79,6 @@ const extractData = (info: TransformableInfo) => {
 
 const log = createLogger({
     transports: [
-        new DailyRotateFile({
-            level: "info",
-            filename: env.LOG_FORMAT,
-            maxFiles: "14d",
-            format: format.combine(
-                format.timestamp(),
-                format.printf(info => jsonStringify(extractData(info))),
-            ),
-        }),
         new transports.Console({
             level: "debug",
             format: format.combine(
@@ -103,6 +93,21 @@ const log = createLogger({
         }),
     ],
 });
+
+/**
+ * Also writes logs to daily rotating files, named using `logFormat`.
+ */
+export function addFileLogging(logFormat: string): void {
+    log.add(new DailyRotateFile({
+        level: "info",
+        filename: logFormat,
+        maxFiles: "14d",
+        format: format.combine(
+            format.timestamp(),
+            format.printf(info => jsonStringify(extractData(info))),
+        ),
+    }));
+}
 
 const getLoggerLevel = (label: string, level: LogLevel) => (message: string, ...moreObjects: any[]) => {
     const extractData: ExtraData = { label, moreObjects };
