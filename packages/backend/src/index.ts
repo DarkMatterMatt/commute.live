@@ -5,7 +5,7 @@ import fetch from "node-fetch";
 import Graceful from "node-graceful";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";
 import env from "~/env";
-import { getLogger } from "~/log";
+import { addFileLogging, getLogger } from "~/log";
 import { publishTripUpdate, publishVehiclePosition, startServer } from "~/server/";
 import type { DataSource, TripDescriptor, TripUpdate, VehiclePosition } from "~/types/";
 
@@ -67,6 +67,8 @@ async function getIdForTrip(
 }
 
 (async () => {
+    addFileLogging(env.LOG_FORMAT);
+
     log.info("Initializing regions.");
     const cacheDir = env.CACHE_DIR;
     await initializeRegions(join(cacheDir, "regions"), env.ENABLED_REGIONS);
