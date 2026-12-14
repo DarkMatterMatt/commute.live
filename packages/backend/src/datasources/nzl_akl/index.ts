@@ -6,9 +6,9 @@ import { checkForStaticUpdate, getDatabase, getStatus as getStaticStatus, initia
 import { getIdByTripId, getRoutesSummary, getRouteSummary, getShapes, getTripIdByTripDetails } from "./static_queries";
 
 export interface AucklandTransportApiKeys {
-    /** Used for APIs: `/v2/realtime-streaming`, and `/trip-allocations/v3`. */
+    /** Used for `/mobile/streaming/v1`, `/v2/realtime-streaming`, and `/trip-allocations/v3`. */
     dvs: string;
-    /** Used for APIs: `/gtfs/v3`, `/realtime/legacy`, and `/mobile/streaming/v1`. */
+    /** Used for `/gtfs/v3`, and `/realtime/legacy`. */
     ptd: string;
 }
 
