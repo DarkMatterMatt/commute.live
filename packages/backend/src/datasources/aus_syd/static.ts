@@ -10,12 +10,13 @@ import Graceful from "node-graceful";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
-import { queryApi } from "./api";
+import type { QueryApi } from "./api";
 import { makeId } from "./id";
 
 const log = getLogger("AUSSYD/static");
 
 let gtfsUrl: string;
+let queryApi: QueryApi;
 
 let cacheDir: string;
 
@@ -65,9 +66,10 @@ async function getLastUpdate(): Promise<null | Date> {
 /**
  * Open database (load from remote source if local cache does not exist).
  */
-export async function initializeStatic(cacheDir_: string, gtfsUrl_: string): Promise<void> {
+export async function initializeStatic(cacheDir_: string, gtfsUrl_: string, queryApi_: QueryApi): Promise<void> {
     cacheDir = cacheDir_;
     gtfsUrl = gtfsUrl_;
+    queryApi = queryApi_;
 
     const lastUpdate = await getLastUpdate();
     if (lastUpdate == null) {
