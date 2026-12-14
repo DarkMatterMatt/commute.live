@@ -10,9 +10,9 @@ dotenv.config();
 
 const rawEnv = cleanEnv(process.env, {
     ENABLED_REGIONS: makeValidator(x => x ? x.split(",") : "all")({ default: "all" }),
-    /** Used for APIs: `/v2/realtime-streaming`, and `/trip-allocations/v3`. */
+    /** Used for `/mobile/streaming/v1`, `/v2/realtime-streaming`, and `/trip-allocations/v3`. */
     AUCKLAND_TRANSPORT_KEY_DVS: str(),
-    /** Used for APIs: `/gtfs/v3`, `/realtime/legacy`, and `/mobile/streaming/v1`. */
+    /** Used for `/gtfs/v3`, and `/realtime/legacy`. */
     AUCKLAND_TRANSPORT_KEY_PTD: str(),
     NSW_KEY: str(),
     CACHE_DIR: dir({ default: "cache" }),

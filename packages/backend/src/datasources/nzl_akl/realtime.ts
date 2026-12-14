@@ -1,6 +1,7 @@
 import { type Id, type JSONSerializable, TimedMap } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { SqlDatabase, TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
+import type { QueryApi } from "./api";
 import { checkForRealtimeUpdate as checkForRealtimeUpdatePolling, getStatus as getPollingStatus, initialize as initializePolling } from "./realtime_polling";
 import { getStatus as getWebSocketStatus, initialize as initializeWebSocket } from "./realtime_websocket";
 import { getRouteIds, getTripIds } from "./static_queries";
@@ -180,7 +181,12 @@ export function registerVehicleUpdateListener(listener: VehicleUpdateListener): 
     vehicleUpdateListeners.add(listener);
 }
 
-export async function initializeRealtime(_cacheDir: string, wsUrl: string, realtimeApiUrl: string) {
+export async function initializeRealtime(
+    _cacheDir: string,
+    wsUrl: string,
+    realtimeApiUrl: string,
+    queryApi: QueryApi,
+) {
     await initializeWebSocket(wsUrl, addTripUpdate, addVehicleUpdate);
-    await initializePolling(realtimeApiUrl, addTripUpdate, addVehicleUpdate);
+    await initializePolling(realtimeApiUrl, queryApi, addTripUpdate, addVehicleUpdate);
 }

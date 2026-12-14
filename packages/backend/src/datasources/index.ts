@@ -5,13 +5,14 @@ import { getLogger } from "~/log";
 import type { DataSource } from "~/types";
 import { createAusSyd } from "./aus_syd/";
 import { DEMO_NZL_AKL } from "./demo_nzl_akl/";
-import { NZL_AKL } from "./nzl_akl/";
+import { type AucklandTransportApiKeys, createNzlAkl } from "./nzl_akl/";
 
 export { makeRegionalId, parseRegionalId } from "./base/id";
 
 const log = getLogger("datasources");
 
 export interface RegionApiKeys {
+    aucklandTransport: AucklandTransportApiKeys;
     nsw: string;
 }
 
@@ -19,7 +20,7 @@ function createAllRegions(apiKeys: RegionApiKeys): Map<string, DataSource> {
     return new Map([
         DEMO_NZL_AKL,
         createAusSyd(apiKeys.nsw),
-        NZL_AKL,
+        createNzlAkl(apiKeys.aucklandTransport),
     ].map(r => [r.code.toLowerCase(), r]));
 }
 
