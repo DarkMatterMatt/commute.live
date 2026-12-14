@@ -4,131 +4,126 @@ import { RollingAverageByTime } from "~/helpers";
 import { getLogger } from "~/log";
 import type { FeedEntity, TripUpdate, VehiclePosition } from "~/types";
 import type { QueryApi } from "./api";
-import { type AucklandTransportData, fixTripUpdate, fixVehiclePosition, getReadyState } from "./realtime_websocket";
+import { type AucklandTransportData, fixTripUpdate, fixVehiclePosition } from "./realtime_websocket";
 
 const log = getLogger("NZLAKL/realtime/poll");
 
-let addTripUpdate: (tripUpdate: TripUpdate) => boolean;
-
-let addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
-
-const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000);
-
-const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000);
-
-let realtimeApiUrl: string;
-let queryApi: QueryApi;
-let updateInProgress = false;
-let lastSuccessfulUpdate = 0;
-
-function shouldPoll(): boolean {
-    if (getReadyState() !== WebSocket.OPEN) {
-        return true;
-    }
-
-    // NZ time is +12 or +13
-    // run between 7am and 7pm, ±30 minutes depending on daylight saving
-    const tz = 12.5;
-    const earliest = 7;
-    const latest = 19;
-
-    const now = new Date();
-    const adjustedHour = (now.getUTCHours() + (now.getUTCMinutes() / 60) + tz) % 24;
-    return earliest <= adjustedHour && adjustedHour <= latest;
+interface RealtimePollerOpts {
+    url: string;
+    queryApi: QueryApi;
+    now: () => number;
+    getWebSocketReadyState: () => number;
+    addTripUpdate: (tripUpdate: TripUpdate) => boolean;
+    addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
 }
 
-export async function getStatus(): Promise<JSONSerializable> {
-    return {
-        lastSuccessfulUpdate,
-        shouldPoll: shouldPoll(),
-        recentTripUpdatesAverageAge: recentTripUpdatesAverageAge.getAverage(),
-        recentVehiclePositionsAverageAge: recentVehiclePositionsAverageAge.getAverage(),
-    };
-}
+export class RealtimePoller {
+    private readonly recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
+    private readonly recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
+    private updateInProgress = false;
+    private lastSuccessfulUpdate = 0;
 
-async function queryRealtime<T>(url: string): Promise<T> {
-    const res = await queryApi(url);
-    if (res.status !== 200) {
-        throw new Error(`Got status ${res.status} from ${url}`);
+    public constructor(
+        private readonly opts: RealtimePollerOpts,
+    ) {}
+
+    private shouldPoll(): boolean {
+        if (this.opts.getWebSocketReadyState() !== WebSocket.OPEN) {
+            return true;
+        }
+
+        // NZ time is +12 or +13
+        // run between 7am and 7pm, ±30 minutes depending on daylight saving
+        const tz = 12.5;
+        const earliest = 7;
+        const latest = 19;
+
+        const now = new Date(this.opts.now());
+        const adjustedHour = (now.getUTCHours() + (now.getUTCMinutes() / 60) + tz) % 24;
+        return earliest <= adjustedHour && adjustedHour <= latest;
     }
-    const json = (await res.json() as {
-        status: string;
-        response: {
-            entity: T;
+
+    public async getStatus(): Promise<JSONSerializable> {
+        return {
+            lastSuccessfulUpdate: this.lastSuccessfulUpdate,
+            shouldPoll: this.shouldPoll(),
+            recentTripUpdatesAverageAge: this.recentTripUpdatesAverageAge.getAverage(),
+            recentVehiclePositionsAverageAge: this.recentVehiclePositionsAverageAge.getAverage(),
         };
-    });
-    return json.response.entity;
-}
+    }
 
-export async function checkForRealtimeUpdate(): Promise<boolean> {
-    if (!shouldPoll()) {
-        return false;
+    private async queryRealtime<T>(url: string): Promise<T> {
+        const res = await this.opts.queryApi(url);
+        if (res.status !== 200) {
+            throw new Error(`Got status ${res.status} from ${url}`);
+        }
+        const json = (await res.json() as {
+            status: string;
+            response: {
+                entity: T;
+            };
+        });
+        return json.response.entity;
     }
-    if (updateInProgress) {
-        return false;
-    }
-    if (lastSuccessfulUpdate > Date.now() - (18 * 1000)) {
-        // don't poll more than once every 18 seconds
-        return false;
-    }
-    updateInProgress = true;
 
-    try {
-        const updates = await queryRealtime<AucklandTransportData<FeedEntity>[]>(realtimeApiUrl);
-        if (updates.length === 0) {
+    public async checkForRealtimeUpdate(): Promise<boolean> {
+        if (!this.shouldPoll()) {
             return false;
         }
-
-        // received updates
-        for (const update of updates) {
-            onMessage(update);
+        if (this.updateInProgress) {
+            return false;
         }
-        lastSuccessfulUpdate = Date.now();
-        return true;
-    }
-    catch (err) {
-        log.error("Error looking for realtime updates", err);
-        return false;
-    }
-    finally {
-        updateInProgress = false;
-    }
-}
-
-export async function initialize(
-    realtimeApiUrl_: string,
-    queryApi_: QueryApi,
-    addTripUpdate_: (tripUpdate: TripUpdate) => boolean,
-    addVehicleUpdate_: (vehicleUpdate: VehiclePosition) => boolean,
-): Promise<void> {
-    realtimeApiUrl = realtimeApiUrl_;
-    queryApi = queryApi_;
-    addTripUpdate = addTripUpdate_;
-    addVehicleUpdate = addVehicleUpdate_;
-}
-
-/**
- * Received a message.
- */
-function onMessage(data: AucklandTransportData<FeedEntity>): void {
-    // NOTE: AT sometimes incorrectly uses camelCase keys, string timestamps, and string enums
-
-    const { id: _id, vehicle, alert: _alert } = data;
-    const trip_update = data.trip_update ?? data.tripUpdate;
-
-    if (trip_update != null) {
-        const tu = fixTripUpdate(trip_update);
-        if (addTripUpdate(tu) && tu.timestamp != null) {
-            recentTripUpdatesAverageAge.add(Date.now() - (tu.timestamp * 1000));
+        if (this.lastSuccessfulUpdate > this.opts.now() - (18 * 1000)) {
+            // don't poll more than once every 18 seconds
+            return false;
         }
-        return;
+        this.updateInProgress = true;
+
+        try {
+            const updates = await this.queryRealtime<AucklandTransportData<FeedEntity>[]>(this.opts.url);
+            if (updates.length === 0) {
+                return false;
+            }
+
+            // received updates
+            for (const update of updates) {
+                this.onMessage(update);
+            }
+            this.lastSuccessfulUpdate = this.opts.now();
+            return true;
+        }
+        catch (err) {
+            log.error("Error looking for realtime updates", err);
+            return false;
+        }
+        finally {
+            this.updateInProgress = false;
+        }
     }
 
-    if (vehicle != null) {
-        const vp = fixVehiclePosition(vehicle);
-        if (addVehicleUpdate(vp) && vp.timestamp != null) {
-            recentVehiclePositionsAverageAge.add(Date.now() - (vp.timestamp * 1000));
+    /**
+     * Received a message.
+     */
+    private onMessage(data: AucklandTransportData<FeedEntity>): void {
+        // NOTE: AT sometimes incorrectly uses camelCase keys, string timestamps, and string enums
+
+        const { id: _id, vehicle, alert: _alert } = data;
+        const trip_update = data.trip_update ?? data.tripUpdate;
+
+        if (trip_update != null) {
+            const tu = fixTripUpdate(trip_update);
+            if (this.opts.addTripUpdate(tu) && tu.timestamp != null) {
+                this.recentTripUpdatesAverageAge.add(this.opts.now() - (tu.timestamp * 1000));
+            }
+            return;
         }
-        return;
+
+        if (vehicle != null) {
+            const vp = fixVehiclePosition(vehicle);
+            if (this.opts.addVehicleUpdate(vp) && vp.timestamp != null) {
+                this.recentVehiclePositionsAverageAge.add(this.opts.now() - (vp.timestamp * 1000));
+            }
+            return;
+        }
     }
 }

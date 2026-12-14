@@ -2,8 +2,8 @@ import { type Id, type JSONSerializable, TimedMap } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { SqlDatabase, TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
 import type { QueryApi } from "./api";
-import { checkForRealtimeUpdate as checkForRealtimeUpdatePolling, getStatus as getPollingStatus, initialize as initializePolling } from "./realtime_polling";
-import { getStatus as getWebSocketStatus, initialize as initializeWebSocket } from "./realtime_websocket";
+import { RealtimePoller } from "./realtime_polling";
+import { getReadyState as getWebSocketReadyState, getStatus as getWebSocketStatus, initialize as initializeWebSocket } from "./realtime_websocket";
 import { getRouteIds, getTripIds } from "./static_queries";
 
 const MINUTE = 60 * 1000;
@@ -40,17 +40,19 @@ const tripUpdateListeners = new Set<TripUpdateListener>();
  */
 const vehicleUpdateListeners = new Set<VehicleUpdateListener>();
 
+let poller: RealtimePoller;
+
 export async function getStatus(): Promise<JSONSerializable> {
     return {
         numberOfRecentTripUpdates: tripUpdates.size,
         numberOfRecentVehicleUpdates: vehicleUpdates.size,
         webSocket: await getWebSocketStatus(),
-        polling: await getPollingStatus(),
+        polling: await poller.getStatus(),
     };
 }
 
 export async function checkForRealtimeUpdate(): Promise<boolean> {
-    return checkForRealtimeUpdatePolling();
+    return poller.checkForRealtimeUpdate();
 }
 
 export function addTripUpdate(tripUpdate: TripUpdate): boolean {
@@ -188,5 +190,12 @@ export async function initializeRealtime(
     queryApi: QueryApi,
 ) {
     await initializeWebSocket(wsUrl, addTripUpdate, addVehicleUpdate);
-    await initializePolling(realtimeApiUrl, queryApi, addTripUpdate, addVehicleUpdate);
+    poller = new RealtimePoller({
+        url: realtimeApiUrl,
+        queryApi,
+        now: Date.now,
+        getWebSocketReadyState,
+        addTripUpdate,
+        addVehicleUpdate,
+    });
 }
