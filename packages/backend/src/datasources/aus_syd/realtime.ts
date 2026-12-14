@@ -1,6 +1,7 @@
 import { type Id, type JSONSerializable, TimedMap } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { SqlDatabase, TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
+import type { QueryApi } from "./api";
 import { checkForRealtimeUpdate as checkForRealtimeUpdatePolling, getStatus as getPollingStatus, initialize as initializePolling, type NSWSource } from "./realtime_polling";
 import { getRouteIds, getTripIds } from "./static_queries";
 
@@ -181,6 +182,7 @@ export function registerVehicleUpdateListener(listener: VehicleUpdateListener): 
 export async function initializeRealtime(
     _cacheDir: string,
     realtimeApiUrls: NSWSource[],
+    queryApi: QueryApi,
 ) {
-    await initializePolling(realtimeApiUrls, addTripUpdate, addVehicleUpdate);
+    await initializePolling(realtimeApiUrls, queryApi, addTripUpdate, addVehicleUpdate);
 }

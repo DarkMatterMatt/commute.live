@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Id, JSONSerializable, PromiseOr, RegionCode } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { DataSource } from "~/types";
-import { AUS_SYD } from "./aus_syd/";
+import { createAusSyd } from "./aus_syd/";
 import { DEMO_NZL_AKL } from "./demo_nzl_akl/";
 import { NZL_AKL } from "./nzl_akl/";
 
@@ -11,11 +11,17 @@ export { makeRegionalId, parseRegionalId } from "./base/id";
 
 const log = getLogger("datasources");
 
-export const ALL_REGIONS = new Map([
-    DEMO_NZL_AKL,
-    AUS_SYD,
-    NZL_AKL,
-].map(r => [r.code.toLowerCase(), r]));
+export interface RegionApiKeys {
+    nsw: string;
+}
+
+function createAllRegions(apiKeys: RegionApiKeys): Map<string, DataSource> {
+    return new Map([
+        DEMO_NZL_AKL,
+        createAusSyd(apiKeys.nsw),
+        NZL_AKL,
+    ].map(r => [r.code.toLowerCase(), r]));
+}
 
 /**
  * Active regions are those that are enabled in the environment.
@@ -61,19 +67,25 @@ export function getMQTTForTripUpdates(id: Id) {
     return `trips/${id}`;
 }
 
-export async function initialize(cacheDir: string, selectRegions: "all" | string[]): Promise<void> {
+export async function initialize(
+    cacheDir: string,
+    selectRegions: "all" | string[],
+    apiKeys: RegionApiKeys,
+): Promise<void> {
+    const allRegions = createAllRegions(apiKeys);
+
     // select the regions to initialize
     const lowercaseSelectRegions = selectRegions === "all" ? "all" : selectRegions.map(r => r.toLowerCase());
     if (lowercaseSelectRegions === "all") {
         log.info("Initializing default regions.");
-        for (const [regionCode, region] of ALL_REGIONS) {
+        for (const [regionCode, region] of allRegions) {
             regions.set(regionCode as RegionCode, region);
         }
     }
     else {
         log.info("Initializing selected regions:", lowercaseSelectRegions);
         for (const r of lowercaseSelectRegions) {
-            const region = ALL_REGIONS.get(r);
+            const region = allRegions.get(r);
             if (region == null) {
                 throw new Error(`Unknown region ${r}`);
             }
