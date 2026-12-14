@@ -11,6 +11,8 @@ describe("statusRoute", () => {
             statusRoute,
             {},
             regions,
+            {},
+            "4f5dc0fddc6459ad166c1ee3ec9fad031b289f53",
         );
 
         expect(response.status).toBe("200 OK");
@@ -20,5 +22,6 @@ describe("statusRoute", () => {
         expect(body.activeWebSockets).toBe(0);
         expect(Object.keys(body.regions)).toEqual(["FAKE_FAKE"]);
         expect(body.version).toBeDefined();
+        expect(body.commit).toBe("4f5dc0fddc6459ad166c1ee3ec9fad031b289f53");
     });
 });

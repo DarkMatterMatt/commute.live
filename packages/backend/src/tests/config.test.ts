@@ -16,6 +16,7 @@ describe("loadConfig", () => {
                 nsw: "nsw-key",
             },
             cacheDir: "cache",
+            commit: undefined,
             enabledRegions: "all",
             fetchUrlWhenLoaded: undefined,
             logFormat: "%DATE%.log",
@@ -28,5 +29,11 @@ describe("loadConfig", () => {
         const env = { ...requiredEnv, NSW_KEY: undefined };
 
         expect(() => loadConfig(env)).toThrow("NSW_KEY is missing");
+    });
+
+    it("treats an empty COMMIT_SHA as unset", () => {
+        const env = { ...requiredEnv, COMMIT_SHA: "" };
+
+        expect(loadConfig(env).commit).toBeUndefined();
     });
 });

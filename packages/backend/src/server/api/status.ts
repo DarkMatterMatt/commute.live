@@ -7,9 +7,10 @@ export const statusRoute = new GetRouteGenerator<[], [], StatusDataResult>({
     requiredParams: [],
     optionalParams: [],
     cacheMaxAge: 0,
-    executor: async (route, { activeWebSockets, regions }) => route.finish("success", {
+    executor: async (route, { activeWebSockets, commit, regions }) => route.finish("success", {
         activeWebSockets: activeWebSockets.size,
         version: process.env.npm_package_version,
+        commit,
         regions: await getDataSourcesStatus(regions),
     }),
 });
