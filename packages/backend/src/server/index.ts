@@ -23,6 +23,7 @@ export interface SslConfig {
 export interface StartOpts {
     port: number;
     ssl: SslConfig | undefined;
+    commit: string | undefined;
     availableRegions: RegionCode[];
     getRegion: (region: string) => DataSource | null;
     regions: DataSource[];
@@ -38,6 +39,7 @@ export interface Server {
 export async function startServer({
     port,
     ssl,
+    commit,
     availableRegions,
     getRegion,
     regions,
@@ -140,6 +142,7 @@ export async function startServer({
             .execute({
                 activeWebSockets,
                 availableRegions,
+                commit,
                 getRegion,
                 regions,
             });

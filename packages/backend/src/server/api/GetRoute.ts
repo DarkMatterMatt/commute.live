@@ -13,6 +13,7 @@ export interface GetRouteExecutorOpts<
     R extends readonly string[],
     O extends readonly string[],
 > extends RouteExecuteOpts {
+    commit: string | undefined;
     getRegion: (region: string) => DataSource | null;
     headers: Record<string, string>;
     params: ValidParams<R, O>;
@@ -25,6 +26,7 @@ export type GetRouteInitializeOpts = RouteInitializeOpts;
 export interface GetRouteExecuteOpts {
     activeWebSockets: Set<WebSocket>;
     availableRegions: RegionCode[];
+    commit: string | undefined;
     getRegion: (region: string) => DataSource | null;
     regions: DataSource[];
 }
@@ -82,7 +84,7 @@ export class GetRoute<
     }
 
     public async execute(opts: GetRouteExecuteOpts): Promise<void> {
-        const { activeWebSockets, getRegion, regions } = opts;
+        const { activeWebSockets, commit, getRegion, regions } = opts;
 
         const [params, errors] = this.validateParams(this.params, opts.availableRegions);
         if (errors != null) {
@@ -93,6 +95,7 @@ export class GetRoute<
         const region = regionName == null ? null : getRegion(this.params.region);
         await this.executor(this, {
             activeWebSockets,
+            commit,
             getRegion,
             headers: this.headers,
             params,

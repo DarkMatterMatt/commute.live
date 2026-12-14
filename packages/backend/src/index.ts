@@ -98,6 +98,7 @@ async function getIdForTrip(
     const server = await startServer({
         port: config.port,
         ssl: config.ssl,
+        commit: config.commit,
         availableRegions: [...regions.keys()],
         getRegion,
         regions: regionsList,

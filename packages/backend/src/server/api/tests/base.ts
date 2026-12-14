@@ -52,6 +52,7 @@ export async function executeRoute<
     params: Record<string, string>,
     regions: DataSource[],
     headers: Record<string, string> = {},
+    commit: string | undefined = undefined,
 ): Promise<{
         response: (HttpResponse & { status: string });
         body: ({ status: "success"; } & T) | ({ status: "error"; } & Record<string, any>) | null;
@@ -67,6 +68,7 @@ export async function executeRoute<
     await createdRoute.execute({
         activeWebSockets: new Set(),
         availableRegions: regions.map(r => r.code.toLowerCase() as RegionCode),
+        commit,
         getRegion: (code: string) => regions.find(r => r.code.toLowerCase() === code.toLowerCase()) ?? null,
         regions,
     });
