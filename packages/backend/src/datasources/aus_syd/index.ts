@@ -1,4 +1,5 @@
 import type { DataSource } from "~/types";
+import { createApiClient } from "./api";
 import { makeId, regionCode } from "./id";
 import { checkForRealtimeUpdate, getStatus as getRealtimeStatus, getTripUpdates, getVehicleUpdates, initializeRealtime, registerTripUpdateListener, registerVehicleUpdateListener } from "./realtime";
 import type { NSWSource } from "./realtime_polling";
@@ -19,60 +20,63 @@ const REALTIME_API_URLS: NSWSource[] = [
     sydneytrains,
 ];
 
-export const AUS_SYD: DataSource = {
-    code: regionCode,
+export function createAusSyd(apiKey: string): DataSource {
+    const queryApi = createApiClient(apiKey);
+    return {
+        code: regionCode,
 
-    location: { lat: -33.8869, lng: 151.1866 },
+        location: { lat: -33.8869, lng: 151.1866 },
 
-    country: "Australia",
+        country: "Australia",
 
-    region: "New South Wales",
+        region: "New South Wales",
 
-    // eslint-disable-next-line max-len
-    attributionHTML: 'Transit information from <a href="https://opendata.transport.nsw.gov.au/">Transport for NSW</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>',
+        // eslint-disable-next-line max-len
+        attributionHTML: 'Transit information from <a href="https://opendata.transport.nsw.gov.au/">Transport for NSW</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>',
 
-    defaultZoom: 13,
+        defaultZoom: 13,
 
-    defaultRouteIds: [makeId(700, "333"), makeId(2, "T8"), makeId(4, "F8")],
+        defaultRouteIds: [makeId(700, "333"), makeId(2, "T8"), makeId(4, "F8")],
 
-    checkForRealtimeUpdate,
+        checkForRealtimeUpdate,
 
-    checkForStaticUpdate,
+        checkForStaticUpdate,
 
-    getIdByTripId: tripId =>
-        getIdByTripId(getDatabase(), tripId),
+        getIdByTripId: tripId =>
+            getIdByTripId(getDatabase(), tripId),
 
-    getRouteSummary: id =>
-        getRouteSummary(getDatabase(), id),
+        getRouteSummary: id =>
+            getRouteSummary(getDatabase(), id),
 
-    getRoutesSummary: () =>
-        getRoutesSummary(getDatabase()),
+        getRoutesSummary: () =>
+            getRoutesSummary(getDatabase()),
 
-    getShapes: id =>
-        getShapes(getDatabase(), id),
+        getShapes: id =>
+            getShapes(getDatabase(), id),
 
-    getStatus: async () => ({
-        realtime: await getRealtimeStatus(),
-        static: await getStaticStatus(),
-    }),
+        getStatus: async () => ({
+            realtime: await getRealtimeStatus(),
+            static: await getStaticStatus(),
+        }),
 
-    getTripIdByTripDetails: (routeId, directionId, startTime) =>
-        getTripIdByTripDetails(getDatabase(), routeId, directionId, startTime),
+        getTripIdByTripDetails: (routeId, directionId, startTime) =>
+            getTripIdByTripDetails(getDatabase(), routeId, directionId, startTime),
 
-    getTripUpdates: shortName =>
-        getTripUpdates(getDatabase(), shortName),
+        getTripUpdates: shortName =>
+            getTripUpdates(getDatabase(), shortName),
 
-    getVehicleUpdates: shortName =>
-        getVehicleUpdates(getDatabase(), shortName),
+        getVehicleUpdates: shortName =>
+            getVehicleUpdates(getDatabase(), shortName),
 
-    initialize: async cacheDir => {
-        await Promise.all([
-            initializeRealtime(cacheDir, REALTIME_API_URLS),
-            initializeStatic(cacheDir, GTFS_URL),
-        ]);
-    },
+        initialize: async cacheDir => {
+            await Promise.all([
+                initializeRealtime(cacheDir, REALTIME_API_URLS, queryApi),
+                initializeStatic(cacheDir, GTFS_URL, queryApi),
+            ]);
+        },
 
-    registerTripUpdateListener,
+        registerTripUpdateListener,
 
-    registerVehicleUpdateListener,
-};
+        registerVehicleUpdateListener,
+    };
+}
