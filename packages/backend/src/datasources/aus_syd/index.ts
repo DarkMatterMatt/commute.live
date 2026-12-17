@@ -1,10 +1,11 @@
-import type { DataSource } from "~/types";
+import Graceful from "node-graceful";
+import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
 import { makeId, regionCode } from "./id";
 import { checkForRealtimeUpdate, getStatus as getRealtimeStatus, getTripUpdates, getVehicleUpdates, initializeRealtime, registerTripUpdateListener, registerVehicleUpdateListener } from "./realtime";
 import type { NSWSource } from "./realtime_polling";
 import { buses, ferries_sydneyferries, lightrail_cbdandsoutheast, lightrail_innerwest, lightrail_newcastle, metro, nswtrains, sydneytrains } from "./sources/";
-import { checkForStaticUpdate, getDatabase, getStatus as getStaticStatus, initializeStatic } from "./static";
+import { StaticData } from "./static";
 import { getIdByTripId, getRoutesSummary, getRouteSummary, getShapes, getTripIdByTripDetails } from "./static_queries";
 
 const GTFS_URL = "https://api.transport.nsw.gov.au/v1/publictransport/timetables/complete/gtfs";
@@ -22,6 +23,18 @@ const REALTIME_API_URLS: NSWSource[] = [
 
 export function createAusSyd(apiKey: string): DataSource {
     const queryApi = createApiClient(apiKey);
+
+    let staticData: StaticData | undefined;
+
+    const getStaticData = (): StaticData => {
+        if (staticData == null) {
+            throw new Error("Static data is not initialized yet.");
+        }
+        return staticData;
+    };
+
+    const getDatabase = (): SqlDatabase => getStaticData().getDatabase();
+
     return {
         code: regionCode,
 
@@ -40,7 +53,7 @@ export function createAusSyd(apiKey: string): DataSource {
 
         checkForRealtimeUpdate,
 
-        checkForStaticUpdate,
+        checkForStaticUpdate: () => getStaticData().checkForStaticUpdate(),
 
         getIdByTripId: tripId =>
             getIdByTripId(getDatabase(), tripId),
@@ -56,7 +69,7 @@ export function createAusSyd(apiKey: string): DataSource {
 
         getStatus: async () => ({
             realtime: await getRealtimeStatus(),
-            static: await getStaticStatus(),
+            static: await getStaticData().getStatus(),
         }),
 
         getTripIdByTripDetails: (routeId, directionId, startTime) =>
@@ -69,9 +82,12 @@ export function createAusSyd(apiKey: string): DataSource {
             getVehicleUpdates(getDatabase(), shortName),
 
         initialize: async cacheDir => {
+            const newStaticData = new StaticData({ cacheDir, gtfsUrl: GTFS_URL, queryApi });
+            staticData = newStaticData;
+            Graceful.on("exit", () => newStaticData.close());
             await Promise.all([
-                initializeRealtime(cacheDir, REALTIME_API_URLS, queryApi),
-                initializeStatic(cacheDir, GTFS_URL, queryApi),
+                initializeRealtime(cacheDir, REALTIME_API_URLS, queryApi, getDatabase),
+                newStaticData.initialize(),
             ]);
         },
 

@@ -6,7 +6,6 @@ import { type Id, type JSONSerializable, sleep, type StrOrNull } from "@commutel
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
 import type { Response } from "node-fetch";
-import Graceful from "node-graceful";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
@@ -15,135 +14,140 @@ import { makeId } from "./id";
 
 const log = getLogger("AUSSYD/static");
 
-let gtfsUrl: string;
-let queryApi: QueryApi;
-
-let cacheDir: string;
-
-let db: null | SqlDatabase = null;
-
-Graceful.on("exit", () => db?.close());
-
-export async function getStatus(): Promise<JSONSerializable> {
-    return {
-        dbFilename: basename(getDatabase().name),
-    };
+interface StaticDataOpts {
+    cacheDir: string;
+    gtfsUrl: string;
+    queryApi: QueryApi;
 }
 
-/**
- * Returns the currently opened database instance.
- */
-export function getDatabase(): SqlDatabase {
-    if (db == null) {
-        throw new Error("Database is not open yet.");
-    }
-    return db;
-}
+export class StaticData {
+    private db: null | SqlDatabase = null;
 
-function getLastUpdatePath(): string {
-    return path.join(cacheDir, "lastUpdate.txt");
-}
+    public constructor(
+        private readonly opts: StaticDataOpts,
+    ) {}
 
-function getZipPath(date: Date): string {
-    return path.join(cacheDir, `${date.toISOString().replace(/\W/g, "")}.zip`);
-}
-
-function getDbPath(date: Date): string {
-    return path.join(cacheDir, `${date.toISOString().replace(/\W/g, "")}.db`);
-}
-
-async function getLastUpdate(): Promise<null | Date> {
-    try {
-        const fname = getLastUpdatePath();
-        const dateStr = await readFile(fname, { encoding: "utf8" });
-        return new Date(dateStr);
-    }
-    catch (err) {
-        return null;
-    }
-}
-
-/**
- * Open database (load from remote source if local cache does not exist).
- */
-export async function initializeStatic(cacheDir_: string, gtfsUrl_: string, queryApi_: QueryApi): Promise<void> {
-    cacheDir = cacheDir_;
-    gtfsUrl = gtfsUrl_;
-    queryApi = queryApi_;
-
-    const lastUpdate = await getLastUpdate();
-    if (lastUpdate == null) {
-        await checkForStaticUpdate();
-    }
-    else {
-        const dbPath = getDbPath(lastUpdate);
-        db = new Database(dbPath, { readonly: true });
-    }
-}
-
-/**
- * Returns true if an update was processed. Should be called regularly.
- */
-export async function checkForStaticUpdate(): Promise<boolean> {
-    const lastUpdate = await getLastUpdate() ?? new Date(0);
-
-    const res = await queryApi(gtfsUrl, {
-        "If-Modified-Since": lastUpdate.toUTCString(),
-    });
-    if (res.status === 304 || lastUpdate.toUTCString() === res.headers.get("Last-Modified")) {
-        // we already have the latest data
-        return false;
-    }
-    if (res.status === 200) {
-        await performUpdate(res);
-        return true;
+    public async getStatus(): Promise<JSONSerializable> {
+        return {
+            dbFilename: basename(this.getDatabase().name),
+        };
     }
 
-    throw new Error(`Failed loading GTFS from ${gtfsUrl}.`);
-}
-
-/**
- * Download zip, import to database, remove zip & old database.
- */
-async function performUpdate(res: Response): Promise<void> {
-    log.info("Updating static data.");
-    if (res.body == null) {
-        // should never occur
-        throw new Error(`Response returned empty body, ${res.url}`);
+    /**
+     * Returns the currently opened database instance.
+     */
+    public getDatabase(): SqlDatabase {
+        if (this.db == null) {
+            throw new Error("Database is not open yet.");
+        }
+        return this.db;
     }
 
-    // fetch & store timestamp for update
-    const lastModifiedStr = res.headers.get("Last-Modified");
-    const lastModified = lastModifiedStr ? new Date(lastModifiedStr) : new Date();
+    public close(): void {
+        this.db?.close();
+    }
 
-    // write last update timestamp to disk
-    const fname = getLastUpdatePath();
-    await writeFile(fname, lastModified.toISOString(), { encoding: "utf8" });
+    private getLastUpdatePath(): string {
+        return path.join(this.opts.cacheDir, "lastUpdate.txt");
+    }
 
-    // write new GTFS file to disk
-    const zipPath = getZipPath(lastModified);
-    const outputStream = createWriteStream(zipPath);
-    await pipeline(res.body, outputStream);
+    private getZipPath(date: Date): string {
+        return path.join(this.opts.cacheDir, `${date.toISOString().replace(/\W/g, "")}.zip`);
+    }
 
-    // import to database
-    log.debug("Importing static data to database.");
-    const dbPath = getDbPath(lastModified);
-    await importGtfs({
-        agencies: [{ path: zipPath }],
-        sqlitePath: dbPath,
-        verbose: false,
-    });
+    private getDbPath(date: Date): string {
+        return path.join(this.opts.cacheDir, `${date.toISOString().replace(/\W/g, "")}.db`);
+    }
 
-    // open writeable database, run post-import functions, and then close it
-    const newDb = openDb({ sqlitePath: dbPath });
-    await postImport(newDb);
-    closeDb(newDb);
+    private async getLastUpdate(): Promise<null | Date> {
+        try {
+            const fname = this.getLastUpdatePath();
+            const dateStr = await readFile(fname, { encoding: "utf8" });
+            return new Date(dateStr);
+        }
+        catch (err) {
+            return null;
+        }
+    }
 
-    // clean up in background
-    cleanUp(zipPath, db);
+    /**
+     * Open database (load from remote source if local cache does not exist).
+     */
+    public async initialize(): Promise<void> {
+        const lastUpdate = await this.getLastUpdate();
+        if (lastUpdate == null) {
+            await this.checkForStaticUpdate();
+        }
+        else {
+            const dbPath = this.getDbPath(lastUpdate);
+            this.db = new Database(dbPath, { readonly: true });
+        }
+    }
 
-    // open the new database in read-only mode
-    db = new Database(dbPath, { readonly: true });
+    /**
+     * Returns true if an update was processed. Should be called regularly.
+     */
+    public async checkForStaticUpdate(): Promise<boolean> {
+        const lastUpdate = await this.getLastUpdate() ?? new Date(0);
+
+        const res = await this.opts.queryApi(this.opts.gtfsUrl, {
+            "If-Modified-Since": lastUpdate.toUTCString(),
+        });
+        if (res.status === 304 || lastUpdate.toUTCString() === res.headers.get("Last-Modified")) {
+            // we already have the latest data
+            return false;
+        }
+        if (res.status === 200) {
+            await this.performUpdate(res);
+            return true;
+        }
+
+        throw new Error(`Failed loading GTFS from ${this.opts.gtfsUrl}.`);
+    }
+
+    /**
+     * Download zip, import to database, remove zip & old database.
+     */
+    private async performUpdate(res: Response): Promise<void> {
+        log.info("Updating static data.");
+        if (res.body == null) {
+            // should never occur
+            throw new Error(`Response returned empty body, ${res.url}`);
+        }
+
+        // fetch & store timestamp for update
+        const lastModifiedStr = res.headers.get("Last-Modified");
+        const lastModified = lastModifiedStr ? new Date(lastModifiedStr) : new Date();
+
+        // write last update timestamp to disk
+        const fname = this.getLastUpdatePath();
+        await writeFile(fname, lastModified.toISOString(), { encoding: "utf8" });
+
+        // write new GTFS file to disk
+        const zipPath = this.getZipPath(lastModified);
+        const outputStream = createWriteStream(zipPath);
+        await pipeline(res.body, outputStream);
+
+        // import to database
+        log.debug("Importing static data to database.");
+        const dbPath = this.getDbPath(lastModified);
+        await importGtfs({
+            agencies: [{ path: zipPath }],
+            sqlitePath: dbPath,
+            verbose: false,
+        });
+
+        // open writeable database, run post-import functions, and then close it
+        const newDb = openDb({ sqlitePath: dbPath });
+        await postImport(newDb);
+        closeDb(newDb);
+
+        // clean up in background
+        cleanUp(zipPath, this.db);
+
+        // open the new database in read-only mode
+        this.db = new Database(dbPath, { readonly: true });
+    }
 }
 
 /**
