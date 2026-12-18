@@ -2,7 +2,7 @@ import { createWriteStream } from "node:fs";
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import path, { basename } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { type Id, type JSONSerializable, Preconditions, sleep, type StrOrNull } from "@commutelive/common";
+import { type Id, type JSONSerializable, Preconditions, type StrOrNull } from "@commutelive/common";
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
 import type { Response } from "node-fetch";
@@ -18,6 +18,7 @@ interface StaticDataOpts {
     cacheDir: string;
     gtfsUrl: string;
     queryApi: QueryApi;
+    sleep: (ms: number) => Promise<void>;
 }
 
 export class StaticData {
@@ -140,7 +141,7 @@ export class StaticData {
         closeDb(newDb);
 
         // clean up in background
-        cleanUp(zipPath, this.db);
+        cleanUp(zipPath, this.db, this.opts.sleep);
 
         // open the new database in read-only mode
         this.db = new Database(dbPath, { readonly: true });
@@ -299,7 +300,11 @@ async function addRouteSummaries(db: SqlDatabase): Promise<void> {
 /**
  * Delete temp zip file, delete previous database.
  */
-async function cleanUp(zipPath: string, oldDatabase: null | SqlDatabase): Promise<void> {
+async function cleanUp(
+    zipPath: string,
+    oldDatabase: null | SqlDatabase,
+    sleep: (ms: number) => Promise<void>,
+): Promise<void> {
     log.debug("Cleaning up old data.");
 
     // TODO: surely this can be done better than using sleep()
