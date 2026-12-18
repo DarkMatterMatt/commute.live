@@ -1,11 +1,10 @@
 import { type JSONSerializable, type Primitive, sum, timedMemo } from "@commutelive/common";
 import { parseEnum, RollingAverageByTime } from "~/helpers";
 import { getLogger } from "~/log";
-import { CongestionLevel, OccupancyStatus, type Position, type StopTimeUpdate, type TripDescriptor, TripDescriptor$ScheduleRelationship, type TripUpdate, type TripUpdate$StopTimeEvent, TripUpdate$StopTimeUpdate$ScheduleRelationship, type VehicleDescriptor, type VehiclePosition, VehicleStopStatus } from "~/types";
+import { CongestionLevel, OccupancyStatus, type Position, type SqlDatabase, type StopTimeUpdate, type TripDescriptor, TripDescriptor$ScheduleRelationship, type TripUpdate, type TripUpdate$StopTimeEvent, TripUpdate$StopTimeUpdate$ScheduleRelationship, type VehicleDescriptor, type VehiclePosition, VehicleStopStatus } from "~/types";
 import type { QueryApi } from "./api";
 import type { FeedEntity as FeedEntityV1, FeedMessage as FeedMessageV1, Position as PositionV1, TripDescriptor as TripDescriptorV1, TripUpdate_StopTimeEvent as TripUpdate_StopTimeEventV1, TripUpdate_StopTimeUpdate as TripUpdate_StopTimeUpdateV1, TripUpdate as TripUpdateV1, VehicleDescriptor as VehicleDescriptorV1, VehiclePosition as VehiclePositionV1 } from "./gtfs-realtime.generated";
 import type { FeedEntity as FeedEntityV2, FeedMessage as FeedMessageV2, Position as PositionV2, TripDescriptor as TripDescriptorV2, TripUpdate_StopTimeEvent as TripUpdate_StopTimeEventV2, TripUpdate_StopTimeUpdate as TripUpdate_StopTimeUpdateV2, TripUpdate as TripUpdateV2, VehicleDescriptor as VehicleDescriptorV2, VehiclePosition as VehiclePositionV2 } from "./gtfs-realtime_v2.generated";
-import { getDatabase } from "./static";
 import { getDirectionIdByTripId } from "./static_queries";
 
 const log = getLogger("AUSSYD/realtime/poll");
@@ -40,6 +39,7 @@ interface RealtimePollerOpts {
     sources: NSWSource[];
     queryApi: QueryApi;
     now: () => number;
+    getDatabase: () => SqlDatabase;
     addTripUpdate: (tripUpdate: TripUpdate) => boolean;
     addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
 }
@@ -48,23 +48,22 @@ function shouldPoll(): boolean {
     return true;
 }
 
-const memoGetDirectionIdByTripId = timedMemo((tripId: string) => {
-    try {
-        return getDirectionIdByTripId(getDatabase(), tripId);
-    }
-    catch (err) {
-        if (err instanceof Error && err.message.startsWith("Could not find trip")) {
-            return null;
-        }
-        throw err;
-    }
-}, 24 * 60 * 1000);
-
 export class RealtimePoller {
     private readonly recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
     private readonly recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
     private updateInProgress = false;
     private lastSuccessfulUpdate = 0;
+    private readonly memoGetDirectionIdByTripId = timedMemo((tripId: string) => {
+        try {
+            return getDirectionIdByTripId(this.opts.getDatabase(), tripId);
+        }
+        catch (err) {
+            if (err instanceof Error && err.message.startsWith("Could not find trip")) {
+                return null;
+            }
+            throw err;
+        }
+    }, 24 * 60 * 1000);
 
     public constructor(
         private readonly opts: RealtimePollerOpts,
@@ -147,7 +146,8 @@ export class RealtimePoller {
         const { id: _id, trip_update, vehicle, alert: _alert } = data;
 
         if (keep.trip_update && trip_update != null) {
-            const tu = fixTripUpdate(trip_update, keep.trip_update); // result is null if tu.trip is null.
+            // result is null if tu.trip is null.
+            const tu = fixTripUpdate(trip_update, keep.trip_update, this.memoGetDirectionIdByTripId);
             if (tu == null) {
                 return false;
             }
@@ -159,7 +159,7 @@ export class RealtimePoller {
         }
 
         if (keep.vehicle && vehicle != null) {
-            const vp = fixVehiclePosition(vehicle, keep.vehicle);
+            const vp = fixVehiclePosition(vehicle, keep.vehicle, this.memoGetDirectionIdByTripId);
             const added = this.opts.addVehicleUpdate(vp);
             if (added && vehicle.timestamp != null) {
                 this.recentVehiclePositionsAverageAge.add(this.opts.now() - (vehicle.timestamp * 1000));
@@ -217,9 +217,12 @@ function fixStopTimeUpdate(
     return output;
 }
 
+type DirectionIdLookup = (tripId: string) => null | number;
+
 function fixTrip(
     t: TripDescriptorV1 | TripDescriptorV2,
     keep: Booleaned<TripDescriptorV1 | TripDescriptorV2>,
+    getDirectionId: DirectionIdLookup,
 ): TripDescriptor {
     const { direction_id, route_id, schedule_relationship, start_date, start_time, trip_id } = t;
 
@@ -228,7 +231,7 @@ function fixTrip(
         output.direction_id = direction_id;
     }
     else if (keep.trip_id && trip_id != null) {
-        const result = memoGetDirectionIdByTripId(trip_id);
+        const result = getDirectionId(trip_id);
         if (result != null) output.direction_id = result;
     }
     if (keep.route_id && route_id != null) output.route_id = route_id;
@@ -247,6 +250,7 @@ function fixTrip(
 export function fixTripUpdate(
     tu: TripUpdateV1 | TripUpdateV2,
     keep: Booleaned<TripUpdateV1 | TripUpdateV2>,
+    getDirectionId: DirectionIdLookup,
 ): null | TripUpdate {
     const { delay, stop_time_update, timestamp, trip, vehicle } = tu;
 
@@ -259,7 +263,7 @@ export function fixTripUpdate(
         stop_time_update: keepStopTimeUpdate
             ? stop_time_update.map(stu => fixStopTimeUpdate(stu, keepStopTimeUpdate))
             : [],
-        trip: fixTrip(trip, keep.trip),
+        trip: fixTrip(trip, keep.trip, getDirectionId),
     };
     if (keep.delay && delay != null) output.delay = delay;
     if (keep.timestamp && timestamp != null) output.timestamp = timestamp;
@@ -283,6 +287,7 @@ function fixVehicleDescriptor(
 export function fixVehiclePosition(
     vp: VehiclePositionV1 | VehiclePositionV2,
     keep: Booleaned<VehiclePositionV1 | VehiclePositionV2>,
+    getDirectionId: DirectionIdLookup,
 ): VehiclePosition {
     const {
         congestion_level,
@@ -312,7 +317,7 @@ export function fixVehiclePosition(
     if (keep.position && position != null) output.position = fixPosition(position, keep.position);
     if (keep.stop_id && stop_id != null) output.stop_id = stop_id;
     if (keep.timestamp && timestamp != null) output.timestamp = timestamp;
-    if (keep.trip && trip != null) output.trip = fixTrip(trip, keep.trip);
+    if (keep.trip && trip != null) output.trip = fixTrip(trip, keep.trip, getDirectionId);
     if (keep.vehicle && vehicle != null) output.vehicle = fixVehicleDescriptor(vehicle, keep.vehicle);
     return output;
 }

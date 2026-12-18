@@ -185,6 +185,14 @@ export async function initializeRealtime(
     _cacheDir: string,
     realtimeApiUrls: NSWSource[],
     queryApi: QueryApi,
+    getDatabase: () => SqlDatabase,
 ) {
-    poller = new RealtimePoller({ sources: realtimeApiUrls, queryApi, now: Date.now, addTripUpdate, addVehicleUpdate });
+    poller = new RealtimePoller({
+        sources: realtimeApiUrls,
+        queryApi,
+        now: Date.now,
+        getDatabase,
+        addTripUpdate,
+        addVehicleUpdate,
+    });
 }
