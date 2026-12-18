@@ -2,7 +2,7 @@ import { createWriteStream } from "node:fs";
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import path, { basename } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { type Id, type JSONSerializable, sleep, type StrOrNull } from "@commutelive/common";
+import { type Id, type JSONSerializable, Preconditions, sleep, type StrOrNull } from "@commutelive/common";
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
 import type { Response } from "node-fetch";
@@ -37,10 +37,7 @@ export class StaticData {
      * Returns the currently opened database instance.
      */
     public getDatabase(): SqlDatabase {
-        if (this.db == null) {
-            throw new Error("Database is not open yet.");
-        }
-        return this.db;
+        return Preconditions.checkExists(this.db, "Database is not open yet.");
     }
 
     public close(): void {

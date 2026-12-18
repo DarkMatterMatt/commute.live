@@ -1,3 +1,4 @@
+import { Preconditions } from "@commutelive/common";
 import Graceful from "node-graceful";
 import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
@@ -26,12 +27,7 @@ export function createAusSyd(apiKey: string): DataSource {
 
     let staticData: StaticData | undefined;
 
-    const getStaticData = (): StaticData => {
-        if (staticData == null) {
-            throw new Error("Static data is not initialized yet.");
-        }
-        return staticData;
-    };
+    const getStaticData = () => Preconditions.checkExists(staticData, "Static data is not initialized yet.");
 
     const getDatabase = (): SqlDatabase => getStaticData().getDatabase();
 
