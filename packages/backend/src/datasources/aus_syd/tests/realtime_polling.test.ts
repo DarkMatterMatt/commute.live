@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import Database from "better-sqlite3";
 import { Response } from "node-fetch";
 import { CongestionLevel, TripDescriptor$ScheduleRelationship, type VehiclePosition, VehicleStopStatus } from "~/types";
 import type { QueryApi } from "../api";
@@ -53,6 +54,7 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
             sources: [lightrail_cbdandsoutheast],
             queryApi,
             now: () => SNAPSHOT_TIME,
+            getDatabase: () => new Database(":memory:"),
             addTripUpdate: () => true,
             addVehicleUpdate,
         });
@@ -89,6 +91,7 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
             sources: [lightrail_cbdandsoutheast],
             queryApi,
             now: () => SNAPSHOT_TIME,
+            getDatabase: () => new Database(":memory:"),
             addTripUpdate: () => true,
             addVehicleUpdate,
         });
@@ -108,6 +111,7 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
             sources: [lightrail_cbdandsoutheast],
             queryApi,
             now: () => time,
+            getDatabase: () => new Database(":memory:"),
             addTripUpdate: () => true,
             addVehicleUpdate: () => true,
         });
