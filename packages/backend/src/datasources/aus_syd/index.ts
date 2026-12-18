@@ -1,4 +1,4 @@
-import { Preconditions } from "@commutelive/common";
+import { Preconditions, sleep } from "@commutelive/common";
 import Graceful from "node-graceful";
 import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
@@ -78,7 +78,7 @@ export function createAusSyd(apiKey: string): DataSource {
             getVehicleUpdates(getDatabase(), shortName),
 
         initialize: async cacheDir => {
-            const newStaticData = new StaticData({ cacheDir, gtfsUrl: GTFS_URL, queryApi });
+            const newStaticData = new StaticData({ cacheDir, gtfsUrl: GTFS_URL, queryApi, sleep });
             staticData = newStaticData;
             Graceful.on("exit", () => newStaticData.close());
             await Promise.all([
