@@ -1,0 +1,26 @@
+{
+    "data": [
+        {
+            "type": "route",
+            "id": "S060-203",
+            "attributes": {
+                "agency_id": "RTH",
+                "route_id": "S060-203",
+                "route_long_name": "S060",
+                "route_short_name": "060",
+                "route_type": 712
+            }
+        },
+        {
+            "type": "route",
+            "id": "997-203",
+            "attributes": {
+                "agency_id": "RTH",
+                "route_id": "997-203",
+                "route_long_name": "997",
+                "route_short_name": "997",
+                "route_type": 3
+            }
+        }
+    ]
+}

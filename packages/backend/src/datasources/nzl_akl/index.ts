@@ -1,4 +1,5 @@
-import { Preconditions } from "@commutelive/common";
+import { Preconditions, sleep } from "@commutelive/common";
+import fetch from "node-fetch";
 import Graceful from "node-graceful";
 import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
@@ -81,8 +82,10 @@ export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
         initialize: async cacheDir => {
             const newStaticData = new StaticData({
                 cacheDir,
+                fetchGtfs: (url, headers) => fetch(url, { headers }),
                 gtfsUrl: GTFS_URL,
                 queryApi,
+                sleep,
                 staticApiUrl: STATIC_API_URL,
             });
             staticData = newStaticData;
