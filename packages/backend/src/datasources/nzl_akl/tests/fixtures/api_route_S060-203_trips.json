@@ -1,0 +1,46 @@
+{
+    "data": [
+        {
+            "type": "trip",
+            "id": "99-06057-28800-2-3f8d16e3",
+            "attributes": {
+                "bikes_allowed": 0,
+                "direction_id": 0,
+                "route_id": "S060-203",
+                "service_id": "WkExMon-1",
+                "shape_id": "99-06057-7066facf",
+                "trip_headsign": "Meadowood To Albany Schools",
+                "trip_id": "99-06057-28800-2-3f8d16e3",
+                "wheelchair_accessible": 0
+            }
+        },
+        {
+            "type": "trip",
+            "id": "99-06060-54900-2-ee32ecc2",
+            "attributes": {
+                "bikes_allowed": 0,
+                "direction_id": 1,
+                "route_id": "S060-203",
+                "service_id": "WkExMon-1",
+                "shape_id": "99-06060-2e7b49c2",
+                "trip_headsign": "Albany Schools to Meadowood",
+                "trip_id": "99-06060-54900-2-ee32ecc2",
+                "wheelchair_accessible": 0
+            }
+        },
+        {
+            "type": "trip",
+            "id": "99-06062-55500-2-91706b1e",
+            "attributes": {
+                "bikes_allowed": 0,
+                "direction_id": 1,
+                "route_id": "S060-203",
+                "service_id": "WkExMon-1",
+                "shape_id": "99-06062-ed09cbbe",
+                "trip_headsign": "Albany Junior High To Meadowood",
+                "trip_id": "99-06062-55500-2-91706b1e",
+                "wheelchair_accessible": 0
+            }
+        }
+    ]
+}

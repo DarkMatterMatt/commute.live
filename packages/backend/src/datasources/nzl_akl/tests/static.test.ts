@@ -26,6 +26,11 @@ function aNotModifiedResponse(): Response {
     return new Response(null, { status: 304 });
 }
 
+function aFixtureResponse(fixture: string): Response {
+    const json = readFileSync(new URL(`./fixtures/${fixture}`, import.meta.url));
+    return new Response(json, { status: 200 });
+}
+
 // the API returns no extra routes, so only the GTFS feed is imported
 const queryApi: QueryApi = async () => new Response(JSON.stringify({ data: [] }), { status: 200 });
 
@@ -63,6 +68,37 @@ describe("StaticData.checkForStaticUpdate", () => {
             type: 3,
         };
         expect(await getRoutesSummary(staticData.getDatabase())).toEqual([expected997]);
+    });
+
+    it("adds school routes that are in the API but not the GTFS feed", async () => {
+        // real API responses, trimmed to route 997 and school route S060-203
+        const fixturesByUrl = new Map([
+            [`${STATIC_API_URL}/routes`, "api_routes.json"],
+            [`${STATIC_API_URL}/routes/S060-203/trips`, "api_route_S060-203_trips.json"],
+        ]);
+        const snapshotApi: QueryApi = async url => {
+            const fixture = fixturesByUrl.get(url);
+            return fixture == null ? new Response(null, { status: 404 }) : aFixtureResponse(fixture);
+        };
+        staticData = new StaticData({
+            cacheDir,
+            fetchGtfs: async () => aGtfsResponse(),
+            gtfsUrl: GTFS_URL,
+            queryApi: snapshotApi,
+            sleep: () => new Promise(() => {}),
+            staticApiUrl: STATIC_API_URL,
+        });
+
+        await staticData.checkForStaticUpdate();
+
+        const expected060 = {
+            id: makeId("060"),
+            longNames: ["Meadowood to Albany Schools", "Albany Junior High to Meadowood"],
+            shapeIds: ["99-06057-7066facf", "99-06062-ed09cbbe"],
+            shortName: "060",
+            type: 712,
+        };
+        expect(await getRoutesSummary(staticData.getDatabase())).toContainEqual(expected060);
     });
 
     it("asks for changes since the last import and skips an unchanged feed", async () => {
