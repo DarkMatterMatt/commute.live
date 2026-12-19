@@ -1,8 +1,10 @@
-import type { DataSource } from "~/types";
+import { Preconditions } from "@commutelive/common";
+import Graceful from "node-graceful";
+import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
 import { makeId, regionCode } from "./id";
 import { checkForRealtimeUpdate, getStatus as getRealtimeStatus, getTripUpdates, getVehicleUpdates, initializeRealtime, registerTripUpdateListener, registerVehicleUpdateListener } from "./realtime";
-import { checkForStaticUpdate, getDatabase, getStatus as getStaticStatus, initializeStatic } from "./static";
+import { StaticData } from "./static";
 import { getIdByTripId, getRoutesSummary, getRouteSummary, getShapes, getTripIdByTripDetails } from "./static_queries";
 
 export interface AucklandTransportApiKeys {
@@ -23,6 +25,13 @@ const WS_URL = "wss://mobile.at.govt.nz/mobile/streaming/v1";
 export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
     const wsUrl = `${WS_URL}?subscription_key=${apiKeys.dvs}`;
     const queryApi = createApiClient(apiKeys.ptd);
+
+    let staticData: StaticData | undefined;
+
+    const getStaticData = () => Preconditions.checkExists(staticData, "Static data is not initialized yet.");
+
+    const getDatabase = (): SqlDatabase => getStaticData().getDatabase();
+
     return {
         code: regionCode,
 
@@ -41,7 +50,7 @@ export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
 
         checkForRealtimeUpdate,
 
-        checkForStaticUpdate,
+        checkForStaticUpdate: () => getStaticData().checkForStaticUpdate(),
 
         getIdByTripId: tripId =>
             getIdByTripId(getDatabase(), tripId),
@@ -57,7 +66,7 @@ export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
 
         getStatus: async () => ({
             realtime: await getRealtimeStatus(),
-            static: await getStaticStatus(),
+            static: await getStaticData().getStatus(),
         }),
 
         getTripIdByTripDetails: (routeId, directionId, startTime) =>
@@ -70,9 +79,17 @@ export function createNzlAkl(apiKeys: AucklandTransportApiKeys): DataSource {
             getVehicleUpdates(getDatabase(), shortName),
 
         initialize: async cacheDir => {
+            const newStaticData = new StaticData({
+                cacheDir,
+                gtfsUrl: GTFS_URL,
+                queryApi,
+                staticApiUrl: STATIC_API_URL,
+            });
+            staticData = newStaticData;
+            Graceful.on("exit", () => newStaticData.close());
             await Promise.all([
                 initializeRealtime(cacheDir, wsUrl, REALTIME_API_URL, queryApi),
-                initializeStatic(cacheDir, GTFS_URL, STATIC_API_URL, queryApi),
+                newStaticData.initialize(),
             ]);
         },
 

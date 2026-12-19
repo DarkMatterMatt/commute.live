@@ -6,7 +6,6 @@ import { chunk, defaultProjection, type Id, type JSONSerializable, Preconditions
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
 import fetch, { type Response } from "node-fetch";
-import Graceful from "node-graceful";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
@@ -15,347 +14,343 @@ import { makeId } from "./id";
 
 const log = getLogger("NZLAKL/static");
 
-let gtfsUrl: string;
-let staticApiUrl: string;
-let queryApi: QueryApi;
-
-let cacheDir: string;
-
-let db: null | SqlDatabase = null;
-
-Graceful.on("exit", () => db?.close());
-
-export async function getStatus(): Promise<JSONSerializable> {
-    return {
-        dbFilename: basename(getDatabase().name),
-    };
+interface StaticDataOpts {
+    cacheDir: string;
+    gtfsUrl: string;
+    queryApi: QueryApi;
+    staticApiUrl: string;
 }
 
-/**
- * Returns the currently opened database instance.
- */
-export function getDatabase(): SqlDatabase {
-    if (db == null) {
-        throw new Error("Database is not open yet.");
+export class StaticData {
+    private db: null | SqlDatabase = null;
+
+    public constructor(
+        private readonly opts: StaticDataOpts,
+    ) {}
+
+    public async getStatus(): Promise<JSONSerializable> {
+        return {
+            dbFilename: basename(this.getDatabase().name),
+        };
     }
-    return db;
-}
 
-function getLastUpdatePath(): string {
-    return path.join(cacheDir, "lastUpdate.txt");
-}
-
-function getZipPath(date: Date): string {
-    return path.join(cacheDir, `${date.toISOString().replace(/\W/g, "")}.zip`);
-}
-
-function getDbPath(date: Date): string {
-    return path.join(cacheDir, `${date.toISOString().replace(/\W/g, "")}.db`);
-}
-
-async function getLastUpdate(): Promise<null | Date> {
-    try {
-        const fname = getLastUpdatePath();
-        const dateStr = await readFile(fname, { encoding: "utf8" });
-        return new Date(dateStr);
+    /**
+     * Returns the currently opened database instance.
+     */
+    public getDatabase(): SqlDatabase {
+        return Preconditions.checkExists(this.db, "Database is not open yet.");
     }
-    catch (err) {
-        return null;
+
+    public close(): void {
+        this.db?.close();
     }
-}
 
-/**
- * Open database (load from remote source if local cache does not exist).
- */
-export async function initializeStatic(
-    cacheDir_: string,
-    gtfsUrl_: string,
-    staticApiUrl_: string,
-    queryApi_: QueryApi,
-): Promise<void> {
-    cacheDir = cacheDir_;
-    gtfsUrl = gtfsUrl_;
-    staticApiUrl = staticApiUrl_;
-    queryApi = queryApi_;
-
-    await checkForStaticUpdate();
-
-    const lastUpdate = await getLastUpdate();
-    Preconditions.assert(lastUpdate != null);
-
-    const dbPath = getDbPath(lastUpdate);
-    db = new Database(dbPath, { readonly: true });
-}
-
-/**
- * Returns true if an update was processed. Should be called regularly.
- */
-export async function checkForStaticUpdate(): Promise<boolean> {
-    const lastUpdate = await getLastUpdate() ?? new Date(0);
-
-    const res = await fetch(gtfsUrl, {
-        headers: { "If-Modified-Since": lastUpdate.toUTCString() },
-    });
-    if (res.status === 304) {
-        // we already have the latest data
-        return false;
+    private getLastUpdatePath(): string {
+        return path.join(this.opts.cacheDir, "lastUpdate.txt");
     }
-    if (res.status === 200) {
-        const lastModifiedStr = res.headers.get("Last-Modified");
-        const lastModified = lastModifiedStr ? new Date(lastModifiedStr) : new Date();
-        if (+lastModified === +lastUpdate) {
+
+    private getZipPath(date: Date): string {
+        return path.join(this.opts.cacheDir, `${date.toISOString().replace(/\W/g, "")}.zip`);
+    }
+
+    private getDbPath(date: Date): string {
+        return path.join(this.opts.cacheDir, `${date.toISOString().replace(/\W/g, "")}.db`);
+    }
+
+    private async getLastUpdate(): Promise<null | Date> {
+        try {
+            const fname = this.getLastUpdatePath();
+            const dateStr = await readFile(fname, { encoding: "utf8" });
+            return new Date(dateStr);
+        }
+        catch (err) {
+            return null;
+        }
+    }
+
+    /**
+     * Open database (load from remote source if local cache does not exist).
+     */
+    public async initialize(): Promise<void> {
+        await this.checkForStaticUpdate();
+
+        const lastUpdate = await this.getLastUpdate();
+        Preconditions.assert(lastUpdate != null);
+
+        const dbPath = this.getDbPath(lastUpdate);
+        this.db = new Database(dbPath, { readonly: true });
+    }
+
+    /**
+     * Returns true if an update was processed. Should be called regularly.
+     */
+    public async checkForStaticUpdate(): Promise<boolean> {
+        const lastUpdate = await this.getLastUpdate() ?? new Date(0);
+
+        const res = await fetch(this.opts.gtfsUrl, {
+            headers: { "If-Modified-Since": lastUpdate.toUTCString() },
+        });
+        if (res.status === 304) {
             // we already have the latest data
             return false;
         }
+        if (res.status === 200) {
+            const lastModifiedStr = res.headers.get("Last-Modified");
+            const lastModified = lastModifiedStr ? new Date(lastModifiedStr) : new Date();
+            if (+lastModified === +lastUpdate) {
+                // we already have the latest data
+                return false;
+            }
 
-        await performUpdate(res, lastModified);
-        return true;
+            await this.performUpdate(res, lastModified);
+            return true;
+        }
+
+        throw new Error(`Failed loading GTFS from ${this.opts.gtfsUrl}.`);
     }
 
-    throw new Error(`Failed loading GTFS from ${gtfsUrl}.`);
-}
+    /**
+     * Download zip, import to database, remove zip & old database.
+     */
+    private async performUpdate(res: Response, lastModified: Date): Promise<void> {
+        log.info("Updating static data.");
+        if (res.body == null) {
+            // should never occur
+            throw new Error(`Response returned empty body, ${res.url}`);
+        }
 
-/**
- * Download zip, import to database, remove zip & old database.
- */
-async function performUpdate(res: Response, lastModified: Date): Promise<void> {
-    log.info("Updating static data.");
-    if (res.body == null) {
-        // should never occur
-        throw new Error(`Response returned empty body, ${res.url}`);
+        // write last update timestamp to disk
+        const fname = this.getLastUpdatePath();
+        await writeFile(fname, lastModified.toISOString(), { encoding: "utf8" });
+
+        // write new GTFS file to disk
+        const zipPath = this.getZipPath(lastModified);
+        const outputStream = createWriteStream(zipPath);
+        await pipeline(res.body, outputStream);
+
+        // import to database
+        const dbPath = this.getDbPath(lastModified);
+        await importGtfs({
+            agencies: [{ path: zipPath }],
+            sqlitePath: dbPath,
+            verbose: false,
+        });
+
+        // open writeable database, run post-import functions, and then close it
+        const newDb = openDb({ sqlitePath: dbPath });
+        await this.postImport(newDb);
+        closeDb(newDb);
+
+        // clean up in background
+        cleanUp(zipPath, this.db);
+
+        // open the new database in read-only mode
+        this.db = new Database(dbPath, { readonly: true });
     }
 
-    // write last update timestamp to disk
-    const fname = getLastUpdatePath();
-    await writeFile(fname, lastModified.toISOString(), { encoding: "utf8" });
+    /**
+     * Generate any missing data.
+     */
+    private async postImport(db: SqlDatabase): Promise<void> {
+        log.info("Running post-import functions.");
 
-    // write new GTFS file to disk
-    const zipPath = getZipPath(lastModified);
-    const outputStream = createWriteStream(zipPath);
-    await pipeline(res.body, outputStream);
+        // the static GTFS data doesn't include school buses, but the REST API does. We'll query the
+        // API to fetch any missing routes
+        try {
+            await this.supplementWithMissingRoutes(db);
+        }
+        catch (err) {
+            log.warn("Failed to supplement GTFS with missing routes, continuing with GTFS-only data.", err);
+        }
 
-    // import to database
-    const dbPath = getDbPath(lastModified);
-    await importGtfs({
-        agencies: [{ path: zipPath }],
-        sqlitePath: dbPath,
-        verbose: false,
-    });
+        // add index for routes.route_short_name
+        db.prepare<[]>(`
+            CREATE INDEX idx_routes_route_short_name
+            ON routes (route_short_name)
+        `).run();
 
-    // open writeable database, run post-import functions, and then close it
-    const newDb = openDb({ sqlitePath: dbPath });
-    await postImport(newDb);
-    closeDb(newDb);
+        // add missing shape_dist_traveled
+        await addShapeDistances(db);
 
-    // clean up in background
-    cleanUp(zipPath, db);
+        // add table summarising routes
+        await addRouteSummaries(db);
 
-    // open the new database in read-only mode
-    db = new Database(dbPath, { readonly: true });
-}
-
-/**
- * Generate any missing data.
- */
-async function postImport(db: SqlDatabase): Promise<void> {
-    log.info("Running post-import functions.");
-
-    // the static GTFS data doesn't include school buses, but the REST API does. We'll query the
-    // API to fetch any missing routes
-    try {
-        await supplementWithMissingRoutes(db);
-    }
-    catch (err) {
-        log.warn("Failed to supplement GTFS with missing routes, continuing with GTFS-only data.", err);
+        // rebuilds the database file, repacking it into a minimal amount of disk space
+        // disabled for now because we run out of memory on servers with 1GB RAM
+        //db.prepare<[]>("VACUUM").run();
     }
 
-    // add index for routes.route_short_name
-    db.prepare<[]>(`
-        CREATE INDEX idx_routes_route_short_name
-        ON routes (route_short_name)
-    `).run();
-
-    // add missing shape_dist_traveled
-    await addShapeDistances(db);
-
-    // add table summarising routes
-    await addRouteSummaries(db);
-
-    // rebuilds the database file, repacking it into a minimal amount of disk space
-    // disabled for now because we run out of memory on servers with 1GB RAM
-    //db.prepare<[]>("VACUUM").run();
-}
-
-async function queryGtfs<T>(url: string): Promise<T> {
-    const res = await queryApi(`${staticApiUrl}/${url}`);
-    if (res.status !== 200) {
-        throw new Error(`Got status ${res.status} from ${url}`);
+    private async queryGtfs<T>(url: string): Promise<T> {
+        const res = await this.opts.queryApi(`${this.opts.staticApiUrl}/${url}`);
+        if (res.status !== 200) {
+            throw new Error(`Got status ${res.status} from ${url}`);
+        }
+        const json = (await res.json() as { data: T });
+        return json.data;
     }
-    const json = (await res.json() as { data: T });
-    return json.data;
-}
 
-/**
- * Supplement GTFS data with missing routes and trips from the API.
- * For example, school buses exist in the API but not in the static GTFS data.
- */
-async function supplementWithMissingRoutes(db: SqlDatabase): Promise<void> {
-    log.info("Fetching routes from API to supplement GTFS data.");
+    /**
+     * Supplement GTFS data with missing routes and trips from the API.
+     * For example, school buses exist in the API but not in the static GTFS data.
+     */
+    private async supplementWithMissingRoutes(db: SqlDatabase): Promise<void> {
+        log.info("Fetching routes from API to supplement GTFS data.");
 
-    // Fetch all routes from API
-    const rawApiRoutes = await queryGtfs<Partial<{
-        type: string; // always 'route', because we're querying routes...
-        id: string; // always attributes.route_id...
-        attributes: Partial<{
+        // Fetch all routes from API
+        const rawApiRoutes = await this.queryGtfs<Partial<{
+            type: string; // always 'route', because we're querying routes...
+            id: string; // always attributes.route_id...
+            attributes: Partial<{
+                route_id: string;
+                agency_id: string;
+                route_short_name: string;
+                route_long_name: string;
+                route_type: number;
+                // The API claims we might get the following, but I haven't seen them populated.
+                // route_desc: string;
+                // route_url: number;
+                // route_color: string;
+                // route_text_color: string;
+                // route_sort_order: string;
+            }>;
+        }>[]>("routes");
+
+        // Unbox the `attributes` field, ensure `route_id` & `route_type` are present.
+        const apiRoutes = rawApiRoutes
+            .map(r => r.attributes?.route_id && r.attributes?.route_type != null && {
+                ...r.attributes,
+                route_id: r.attributes?.route_id,
+                route_type: r.attributes?.route_type,
+            })
+            .filter(r => !!r);
+
+        // Get existing route_ids from database
+        const existingRoutes = db.prepare<[], { route_id: string }>("SELECT route_id FROM routes").all();
+        const existingRouteIds = new Set(existingRoutes.map(r => r.route_id));
+
+        log.debug(`Found ${existingRouteIds.size} of ${apiRoutes.length} routes in GTFS.`);
+
+        // Filter to find missing routes
+        const missingRoutes = apiRoutes.filter(r => !existingRouteIds.has(r.route_id));
+        if (missingRoutes.length === 0) {
+            return;
+        }
+
+        // Get trip information for missing routes.
+        const allTrips: {
             route_id: string;
-            agency_id: string;
-            route_short_name: string;
-            route_long_name: string;
-            route_type: number;
-            // The API claims we might get the following, but I haven't seen them populated.
-            // route_desc: string;
-            // route_url: number;
-            // route_color: string;
-            // route_text_color: string;
-            // route_sort_order: string;
-        }>;
-    }>[]>("routes");
+            trip_id: string;
+            service_id: string;
+            trip_headsign?: string;
+            direction_id?: number;
+            shape_id?: string;
+            wheelchair_accessible?: number;
+            bikes_allowed?: number;
+        }[] = [];
+        for (const batch of chunk(missingRoutes, 20)) {
+            const trips = await Promise.all(batch.map(async ({ route_id }) => {
+                const rawRouteTrips = await this.queryGtfs<Partial<{
+                    type: string;
+                    id: string;
+                    attributes: Partial<{
+                        service_id: string;
+                        route_id: string;
+                        trip_id: string;
+                        trip_headsign: string;
+                        direction_id: number;
+                        shape_id: string;
+                        wheelchair_accessible: number;
+                        bikes_allowed: number;
+                        // The API claims we might get these, but I haven't seen them populated.
+                        // trip_short_name: string;
+                        // block_id: string;
+                    }>;
+                }>[]>(`routes/${encodeURIComponent(route_id)}/trips`);
 
-    // Unbox the `attributes` field, ensure `route_id` & `route_type` are present.
-    const apiRoutes = rawApiRoutes
-        .map(r => r.attributes?.route_id && r.attributes?.route_type != null && {
-            ...r.attributes,
-            route_id: r.attributes?.route_id,
-            route_type: r.attributes?.route_type,
-        })
-        .filter(r => !!r);
+                // Unbox the `attributes` field, ensure `trip_id` is present.
+                return rawRouteTrips
+                    .map(r => r.attributes?.trip_id && r.attributes?.service_id && {
+                        ...r.attributes,
+                        route_id,
+                        service_id: r.attributes?.service_id,
+                        trip_id: r.attributes?.trip_id,
+                    })
+                    .filter(r => !!r);
+            }));
+            allTrips.push(...trips.flatMap(t => t));
+        }
 
-    // Get existing route_ids from database
-    const existingRoutes = db.prepare<[], { route_id: string }>("SELECT route_id FROM routes").all();
-    const existingRouteIds = new Set(existingRoutes.map(r => r.route_id));
+        // Insert missing routes into routes table.
+        const routeBatcher = new SqlBatcher<[
+            string, // route_id
+            StrOrNull, // agency_id
+            StrOrNull, // route_short_name
+            StrOrNull, // route_long_name
+            number, // route_type
+        ]>({
+            db,
+            table: "routes",
+            columns: [
+                "route_id",
+                "agency_id",
+                "route_short_name",
+                "route_long_name",
+                "route_type",
+            ],
+        });
 
-    log.debug(`Found ${existingRouteIds.size} of ${apiRoutes.length} routes in GTFS.`);
+        for (const route of missingRoutes) {
+            await routeBatcher.queue(
+                route.route_id,
+                route.agency_id ?? null,
+                route.route_short_name ?? null,
+                route.route_long_name ?? null,
+                route.route_type,
+            );
+        }
+        await routeBatcher.flush();
 
-    // Filter to find missing routes
-    const missingRoutes = apiRoutes.filter(r => !existingRouteIds.has(r.route_id));
-    if (missingRoutes.length === 0) {
-        return;
+        // Insert missing trips into trips table.
+        const tripBatcher = new SqlBatcher<[
+            string, // route_id
+            string, // service_id
+            string, // trip_id
+            StrOrNull, // trip_headsign
+            number | null, // direction_id
+            StrOrNull, // shape_id
+            number | null, // wheelchair_accessible
+            number | null, // bikes_allowed
+        ]>({
+            db,
+            table: "trips",
+            columns: [
+                "route_id",
+                "service_id",
+                "trip_id",
+                "trip_headsign",
+                "direction_id",
+                "shape_id",
+                "wheelchair_accessible",
+                "bikes_allowed",
+            ],
+        });
+
+        for (const trip of allTrips) {
+            await tripBatcher.queue(
+                trip.route_id,
+                trip.service_id,
+                trip.trip_id,
+                trip.trip_headsign ?? null,
+                trip.direction_id ?? null,
+                trip.shape_id ?? null,
+                trip.wheelchair_accessible ?? null,
+                trip.bikes_allowed ?? null,
+            );
+        }
+        await tripBatcher.flush();
+
+        log.verbose(`Supplemented GTFS with ${missingRoutes.length} routes and ${allTrips.length} trips.`);
     }
-
-    // Get trip information for missing routes.
-    const allTrips: {
-        route_id: string;
-        trip_id: string;
-        service_id: string;
-        trip_headsign?: string;
-        direction_id?: number;
-        shape_id?: string;
-        wheelchair_accessible?: number;
-        bikes_allowed?: number;
-    }[] = [];
-    for (const batch of chunk(missingRoutes, 20)) {
-        const trips = await Promise.all(batch.map(async ({ route_id }) => {
-            const rawRouteTrips = await queryGtfs<Partial<{
-                type: string;
-                id: string;
-                attributes: Partial<{
-                    service_id: string;
-                    route_id: string;
-                    trip_id: string;
-                    trip_headsign: string;
-                    direction_id: number;
-                    shape_id: string;
-                    wheelchair_accessible: number;
-                    bikes_allowed: number;
-                    // The API claims we might get the following, but I haven't seen them populated.
-                    // trip_short_name: string;
-                    // block_id: string;
-                }>;
-            }>[]>(`routes/${encodeURIComponent(route_id)}/trips`);
-
-            // Unbox the `attributes` field, ensure `trip_id` is present.
-            return rawRouteTrips
-                .map(r => r.attributes?.trip_id && r.attributes?.service_id && {
-                    ...r.attributes,
-                    route_id,
-                    service_id: r.attributes?.service_id,
-                    trip_id: r.attributes?.trip_id,
-                })
-                .filter(r => !!r);
-        }));
-        allTrips.push(...trips.flatMap(t => t));
-    }
-
-    // Insert missing routes into routes table.
-    const routeBatcher = new SqlBatcher<[
-        string, // route_id
-        StrOrNull, // agency_id
-        StrOrNull, // route_short_name
-        StrOrNull, // route_long_name
-        number, // route_type
-    ]>({
-        db,
-        table: "routes",
-        columns: [
-            "route_id",
-            "agency_id",
-            "route_short_name",
-            "route_long_name",
-            "route_type",
-        ],
-    });
-
-    for (const route of missingRoutes) {
-        await routeBatcher.queue(
-            route.route_id,
-            route.agency_id ?? null,
-            route.route_short_name ?? null,
-            route.route_long_name ?? null,
-            route.route_type,
-        );
-    }
-    await routeBatcher.flush();
-
-    // Insert missing trips into trips table.
-    const tripBatcher = new SqlBatcher<[
-        string, // route_id
-        string, // service_id
-        string, // trip_id
-        StrOrNull, // trip_headsign
-        number | null, // direction_id
-        StrOrNull, // shape_id
-        number | null, // wheelchair_accessible
-        number | null, // bikes_allowed
-    ]>({
-        db,
-        table: "trips",
-        columns: [
-            "route_id",
-            "service_id",
-            "trip_id",
-            "trip_headsign",
-            "direction_id",
-            "shape_id",
-            "wheelchair_accessible",
-            "bikes_allowed",
-        ],
-    });
-
-    for (const trip of allTrips) {
-        await tripBatcher.queue(
-            trip.route_id,
-            trip.service_id,
-            trip.trip_id,
-            trip.trip_headsign ?? null,
-            trip.direction_id ?? null,
-            trip.shape_id ?? null,
-            trip.wheelchair_accessible ?? null,
-            trip.bikes_allowed ?? null,
-        );
-    }
-    await tripBatcher.flush();
-
-    log.verbose(`Supplemented GTFS with ${missingRoutes.length} routes and ${allTrips.length} trips.`);
 }
 
 /**
