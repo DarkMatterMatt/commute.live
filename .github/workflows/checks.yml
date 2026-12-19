@@ -1,0 +1,60 @@
+name: ✅ Checks
+
+on:
+  pull_request:
+
+# Jobs get no token permissions unless they ask for them
+permissions: {}
+
+# A new push to a pull request cancels its older runs
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Cache node modules
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          # npm cache files are stored in `~/.npm` on Linux/macOS
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # The backend generates TypeScript from its .proto files
+      - name: Install protoc
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends protobuf-compiler
+
+      # Install without dependency scripts, as the backend image does, then build the native module the tests need
+      - name: Install Dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm rebuild better-sqlite3
+
+      # The web build reads these from .env to render its HTML, and nothing here deploys the result
+      - name: Create .env
+        run: |
+          {
+            echo "API_URL=https://api.example.com/"
+            echo "PWA_BASE_URL=https://example.com/"
+          } > .env
+
+      - name: Lint, typecheck, test and build
+        run: npx nx run-many -t lint typecheck test build
+
+      # The lint scripts run eslint --fix, so a fixable error shows up as a changed file
+      - name: Check lint made no fixes
+        run: git diff --exit-code
