@@ -2,10 +2,10 @@ import { createWriteStream } from "node:fs";
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import path, { basename } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { chunk, defaultProjection, type Id, type JSONSerializable, Preconditions, sleep, type StrOrNull } from "@commutelive/common";
+import { chunk, defaultProjection, type Id, type JSONSerializable, Preconditions, type StrOrNull } from "@commutelive/common";
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
-import fetch, { type Response } from "node-fetch";
+import type { Response } from "node-fetch";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
@@ -16,8 +16,10 @@ const log = getLogger("NZLAKL/static");
 
 interface StaticDataOpts {
     cacheDir: string;
+    fetchGtfs: (url: string, headers: Record<string, string>) => Promise<Response>;
     gtfsUrl: string;
     queryApi: QueryApi;
+    sleep: (ms: number) => Promise<void>;
     staticApiUrl: string;
 }
 
@@ -87,8 +89,8 @@ export class StaticData {
     public async checkForStaticUpdate(): Promise<boolean> {
         const lastUpdate = await this.getLastUpdate() ?? new Date(0);
 
-        const res = await fetch(this.opts.gtfsUrl, {
-            headers: { "If-Modified-Since": lastUpdate.toUTCString() },
+        const res = await this.opts.fetchGtfs(this.opts.gtfsUrl, {
+            "If-Modified-Since": lastUpdate.toUTCString(),
         });
         if (res.status === 304) {
             // we already have the latest data
@@ -142,7 +144,7 @@ export class StaticData {
         closeDb(newDb);
 
         // clean up in background
-        cleanUp(zipPath, this.db);
+        cleanUp(zipPath, this.db, this.opts.sleep);
 
         // open the new database in read-only mode
         this.db = new Database(dbPath, { readonly: true });
@@ -567,7 +569,11 @@ async function addRouteSummaries(db: SqlDatabase): Promise<void> {
 /**
  * Delete temp zip file, delete previous database.
  */
-async function cleanUp(zipPath: string, oldDatabase: null | SqlDatabase): Promise<void> {
+async function cleanUp(
+    zipPath: string,
+    oldDatabase: null | SqlDatabase,
+    sleep: (ms: number) => Promise<void>,
+): Promise<void> {
     log.debug("Cleaning up old data.");
 
     // TODO: surely this can be done better than using sleep()
