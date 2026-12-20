@@ -87,6 +87,7 @@
   "dependencies": {
     "@babel/runtime": "^7.28.4",
     "@commutelive/common": "^2.7.0",
+    "@sentry/browser": "^11.28.0",
     "@simonwep/pickr": "^1.9.1",
     "@types/color-convert": "^2.0.4",
     "babel-plugin-transform-react-jsx": "^6.24.1",

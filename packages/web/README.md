@@ -18,3 +18,4 @@ See the [example `.env`](./example.env) file. A default value of ⭐ indicates t
 | `LINK_GITHUB`                 | Link to the main Commute.live GitHub repository.                                                      | string    | ⭐            |
 | `LINK_GITHUB_CLIENT`          | Link to the website section of Commute.live GitHub repository.                                        | string    | ⭐            |
 | `LINK_GITHUB_SERVER`          | Link to the backend section of Commute.live GitHub repository.                                        | string    | ⭐            |
+| `WEB_SENTRY_DSN`              | [Sentry](https://sentry.io/) DSN for reporting errors. Errors are not reported when unset.            | string    | undefined     |
