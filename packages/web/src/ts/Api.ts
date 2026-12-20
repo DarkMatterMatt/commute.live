@@ -3,21 +3,28 @@ import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRo
 let instance: Api | null = null;
 
 /**
- * The request failed before a response arrived, for example because the device went offline.
+ * The response didn't fully arrive, for example because the device went offline.
  */
 export class NetworkError extends Error {
     public readonly name = "NetworkError";
 }
 
 const fetchJson = async (...args: Parameters<typeof fetch>) => {
-    let response: Response;
+    // built first, so an invalid request isn't mistaken for a network failure
+    const request = new Request(...args);
+    let body: string;
     try {
-        response = await fetch(...args);
+        const response = await fetch(request);
+        body = await response.text();
     }
     catch (err) {
-        throw new NetworkError(`Failed fetching ${String(args[0])}`, { cause: err });
+        // fetch and body reads reject with a TypeError when the network fails
+        if (err instanceof TypeError) {
+            throw new NetworkError(`Failed fetching ${request.url}`, { cause: err });
+        }
+        throw err;
     }
-    return response.json();
+    return JSON.parse(body);
 };
 
 const fetchJsonMemo = memo(fetchJson);
