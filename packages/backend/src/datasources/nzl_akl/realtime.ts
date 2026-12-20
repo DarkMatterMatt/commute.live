@@ -1,9 +1,10 @@
 import { type Id, type JSONSerializable, TimedMap } from "@commutelive/common";
+import { MultiPersistentWebSocket } from "~/helpers";
 import { getLogger } from "~/log";
 import type { SqlDatabase, TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
 import type { QueryApi } from "./api";
 import { RealtimePoller } from "./realtime_polling";
-import { getReadyState as getWebSocketReadyState, getStatus as getWebSocketStatus, initialize as initializeWebSocket } from "./realtime_websocket";
+import { RealtimeWebSocket } from "./realtime_websocket";
 import { getRouteIds, getTripIds } from "./static_queries";
 
 const MINUTE = 60 * 1000;
@@ -40,13 +41,15 @@ const tripUpdateListeners = new Set<TripUpdateListener>();
  */
 const vehicleUpdateListeners = new Set<VehicleUpdateListener>();
 
+let webSocket: RealtimeWebSocket;
+
 let poller: RealtimePoller;
 
 export async function getStatus(): Promise<JSONSerializable> {
     return {
         numberOfRecentTripUpdates: tripUpdates.size,
         numberOfRecentVehicleUpdates: vehicleUpdates.size,
-        webSocket: await getWebSocketStatus(),
+        webSocket: await webSocket.getStatus(),
         polling: await poller.getStatus(),
     };
 }
@@ -189,12 +192,18 @@ export async function initializeRealtime(
     realtimeApiUrl: string,
     queryApi: QueryApi,
 ) {
-    await initializeWebSocket(wsUrl, addTripUpdate, addVehicleUpdate);
+    webSocket = new RealtimeWebSocket({
+        url: wsUrl,
+        now: Date.now,
+        connect: opts => new MultiPersistentWebSocket(opts),
+        addTripUpdate,
+        addVehicleUpdate,
+    });
     poller = new RealtimePoller({
         url: realtimeApiUrl,
         queryApi,
         now: Date.now,
-        getWebSocketReadyState,
+        getWebSocketReadyState: () => webSocket.getReadyState(),
         addTripUpdate,
         addVehicleUpdate,
     });
