@@ -4,6 +4,7 @@ import jsonStringify_ from "fast-safe-stringify";
 import { type TransformableInfo } from "logform";
 import { createLogger, format, transports } from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
+import type { ErrorReporter } from "~/errorReporting";
 
 const logLevels = ["debug", "verbose", "info", "warn", "error"] as const;
 
@@ -109,9 +110,21 @@ export function addFileLogging(logFormat: string): void {
     }));
 }
 
+const errorReporters: ErrorReporter[] = [];
+
+/**
+ * Also passes every error-level log to `reporter`.
+ */
+export function addErrorReporting(reporter: ErrorReporter): void {
+    errorReporters.push(reporter);
+}
+
 const getLoggerLevel = (label: string, level: LogLevel) => (message: string, ...moreObjects: any[]) => {
     const extractData: ExtraData = { label, moreObjects };
     log.log(level, message, { [EXTRA_DATA]: extractData });
+    if (level === "error") {
+        errorReporters.forEach(report => report(label, message, moreObjects));
+    }
 };
 
 export const getLogger = (label: string) => {
