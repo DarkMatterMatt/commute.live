@@ -1,5 +1,6 @@
 import { defaultProjection, type Id, type LatLng, type LiveVehicle, type PartialRegionDataResult, type Path, type PathValue, Preconditions, type RegionDataResult } from "@commutelive/common";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
+import { captureEvent } from "./analytics";
 import { api } from "./Api";
 import { isEmptyObject, localStorageEnabled } from "./Helpers";
 import type HtmlMarkerView from "./HtmlMarkerView";
@@ -250,11 +251,14 @@ class State {
         const hash = window.location.hash.replace(/^#/, "");
 
         let data;
+        let dataSource: "url" | "saved" | undefined;
         if (hash) {
             data = decompressFromEncodedURIComponent(hash);
+            dataSource = data ? "url" : undefined;
         }
         if (!data && localStorageEnabled()) {
             data = localStorage.getItem("state");
+            dataSource = data ? "saved" : undefined;
         }
         const parsedState = State.migrate(data ? JSON.parse(data) : {});
         this.bIsFirstVisit = parsedState == null;
@@ -265,7 +269,14 @@ class State {
         settings.import(state.settings);
         for (const [name, setting] of settings.getAll()) {
             setting.addChangeListener(val => this.save(`settings.${name}`, val), false);
+            setting.addUserChangeListener(val => captureEvent("setting_changed", { setting: name, value: val }));
         }
+
+        captureEvent("app_loaded", {
+            state_source: parsedState == null ? "default" : dataSource,
+            region: state.settings.currentRegion,
+            active_routes: state.routes.filter(([, active]) => active).length,
+        });
 
         return {
             map: {
@@ -327,6 +338,7 @@ class State {
         }
         render.removeActiveRoute($activeRoute, region);
         this.saveRoutes();
+        captureEvent("route_removed", { region: region.code, route: id });
     }
 
     public async activateRoute({ region: regionCode, id, shortName, longName, type }: SearchRoute): Promise<void> {
@@ -369,6 +381,7 @@ class State {
 
         await route.activate();
         this.saveRoutes();
+        captureEvent("route_added", { region: regionCode, route: id, route_type: type });
     }
 
     private async loadRouteVehicles(id: Id): Promise<void> {
