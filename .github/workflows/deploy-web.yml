@@ -53,16 +53,15 @@ jobs:
             echo "WEB_SENTRY_DSN=$WEB_SENTRY_DSN"
           } > .env
         env:
-          API_URL: ${{ secrets.API_URL }}
-          GMAPS_KEY: ${{ secrets.GMAPS_KEY }}
-          GTAG_ID: ${{ secrets.GTAG_ID }}
-          LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
-          LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
-          LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
-          PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
-          WS_URL: ${{ secrets.WS_URL }}
-          # Sentry DSNs for browsers are public: they ship in the page's JavaScript
-          WEB_SENTRY_DSN: https://f8dddb8dd67ddf2e08e3302e484644ae@o4512632131682304.ingest.us.sentry.io/4512632935546880
+          API_URL: ${{ vars.API_URL }}
+          GMAPS_KEY: ${{ vars.GMAPS_KEY }}
+          GTAG_ID: ${{ vars.GTAG_ID }}
+          LINK_GITHUB: ${{ vars.LINK_GITHUB }}
+          LINK_GITHUB_CLIENT: ${{ vars.LINK_GITHUB_CLIENT }}
+          LINK_GITHUB_SERVER: ${{ vars.LINK_GITHUB_SERVER }}
+          PWA_BASE_URL: ${{ vars.PWA_BASE_URL }}
+          WS_URL: ${{ vars.WS_URL }}
+          WEB_SENTRY_DSN: ${{ vars.WEB_SENTRY_DSN }}
 
       - name: 🛠️ Build
         run: npx lerna run --scope=*/web build
@@ -115,14 +114,14 @@ jobs:
             echo "WS_URL=$WS_URL"
           } > .env
         env:
-          API_URL: ${{ secrets.API_URL }}
+          API_URL: ${{ vars.API_URL }}
           GMAPS_KEY: ${{ secrets.PERCY_GMAPS_KEY }}
-          GTAG_ID: ${{ secrets.GTAG_ID }}
-          LINK_GITHUB: ${{ secrets.LINK_GITHUB }}
-          LINK_GITHUB_CLIENT: ${{ secrets.LINK_GITHUB_CLIENT }}
-          LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
-          PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
-          WS_URL: ${{ secrets.WS_URL }}
+          GTAG_ID: ${{ vars.GTAG_ID }}
+          LINK_GITHUB: ${{ vars.LINK_GITHUB }}
+          LINK_GITHUB_CLIENT: ${{ vars.LINK_GITHUB_CLIENT }}
+          LINK_GITHUB_SERVER: ${{ vars.LINK_GITHUB_SERVER }}
+          PWA_BASE_URL: ${{ vars.PWA_BASE_URL }}
+          WS_URL: ${{ vars.WS_URL }}
 
       - name: 🦔 Percy
         run: npx lerna run --scope=*/web percy
