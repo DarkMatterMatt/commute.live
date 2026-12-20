@@ -4,6 +4,7 @@
         "baseUrl": ".",
         "outDir": "dist",
         "rootDir": "src",
+        "lib": ["ES2021", "ES2022.Error"],
         "types": ["node", "jest"]
     },
     "include": ["src"]

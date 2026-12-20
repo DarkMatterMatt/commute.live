@@ -1,12 +1,10 @@
 import type { JSONSerializable } from "@commutelive/common";
 import WebSocket from "ws";
 import { RollingAverageByTime } from "~/helpers";
-import { getLogger } from "~/log";
+import type { Logger } from "~/log";
 import type { FeedEntity, TripUpdate, VehiclePosition } from "~/types";
 import type { QueryApi } from "./api";
 import { type AucklandTransportData, fixTripUpdate, fixVehiclePosition } from "./realtime_websocket";
-
-const log = getLogger("NZLAKL/realtime/poll");
 
 interface RealtimePollerOpts {
     url: string;
@@ -15,6 +13,7 @@ interface RealtimePollerOpts {
     getWebSocketReadyState: () => number;
     addTripUpdate: (tripUpdate: TripUpdate) => boolean;
     addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
+    logger: Logger;
 }
 
 export class RealtimePoller {
@@ -57,13 +56,18 @@ export class RealtimePoller {
         if (res.status !== 200) {
             throw new Error(`Got status ${res.status} from ${url}`);
         }
-        const json = (await res.json() as {
-            status: string;
-            response: {
-                entity: T;
-            };
-        });
-        return json.response.entity;
+        try {
+            const json = (await res.json() as {
+                status: string;
+                response: {
+                    entity: T;
+                };
+            });
+            return json.response.entity;
+        }
+        catch (err) {
+            throw new Error(`Got an invalid response from ${url}`, { cause: err });
+        }
     }
 
     public async checkForRealtimeUpdate(): Promise<boolean> {
@@ -93,7 +97,7 @@ export class RealtimePoller {
             return true;
         }
         catch (err) {
-            log.error("Error looking for realtime updates", err);
+            this.opts.logger.error("Error looking for realtime updates", err);
             return false;
         }
         finally {

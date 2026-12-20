@@ -66,6 +66,7 @@ export class RealtimeData {
         getWebSocketReadyState: () => this.webSocket.getReadyState(),
         addTripUpdate: tu => this.addTripUpdate(tu),
         addVehicleUpdate: vp => this.addVehicleUpdate(vp),
+        logger: getLogger(`${log.label}/poll`),
     });
 
     public constructor(
