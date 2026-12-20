@@ -2,7 +2,23 @@ import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRo
 
 let instance: Api | null = null;
 
-const fetchJson = (...args: Parameters<typeof fetch>) => fetch(...args).then(r => r.json());
+/**
+ * The request failed before a response arrived, for example because the device went offline.
+ */
+export class NetworkError extends Error {
+    public readonly name = "NetworkError";
+}
+
+const fetchJson = async (...args: Parameters<typeof fetch>) => {
+    let response: Response;
+    try {
+        response = await fetch(...args);
+    }
+    catch (err) {
+        throw new NetworkError(`Failed fetching ${String(args[0])}`, { cause: err });
+    }
+    return response.json();
+};
 
 const fetchJsonMemo = memo(fetchJson);
 
