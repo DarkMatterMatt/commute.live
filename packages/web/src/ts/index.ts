@@ -348,7 +348,9 @@ function onGeolocationError(err: GeolocationPositionError) {
      */
 
     if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("service-worker.js", { scope: "." });
+        // can fail transiently (e.g. mid-deploy) or be refused by crawlers; app works without it
+        navigator.serviceWorker.register("service-worker.js", { scope: "." })
+            .catch(e => console.warn("Service worker registration failed", e));
     }
 
     // PWA install to home screen, (event is Chrome only)
