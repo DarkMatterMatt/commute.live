@@ -7,7 +7,8 @@ class HtmlMarkerView extends google.maps.OverlayView {
 
     private referencePoint: google.maps.LatLng;
 
-    private markers: Map<string, HtmlMarker> = new Map();
+    // tracked by object, as routes can each show a marker for the same vehicle
+    private markers = new Set<HtmlMarker>();
 
     private worldWidth: number | null = null;
 
@@ -59,10 +60,10 @@ class HtmlMarkerView extends google.maps.OverlayView {
     }
 
     public addMarker(m: HtmlMarker): void {
-        if (this.markers.has(m.getId())) {
-            throw new Error(`Marker with id '${m.getId()}' already exists.`);
+        if (this.markers.has(m)) {
+            throw new Error(`Marker with id '${m.getId()}' was already added.`);
         }
-        this.markers.set(m.getId(), m);
+        this.markers.add(m);
 
         this.root.appendChild(m.getRootElement());
         m.setFromLatLngToDivPixelProvider(this.fromLatLngToDivPixelProvider);
@@ -75,10 +76,8 @@ class HtmlMarkerView extends google.maps.OverlayView {
         }
     }
 
-    public removeMarker(m_: HtmlMarker | string): void {
-        const m = typeof m_ === "string" ? this.markers.get(m_) : m_;
-        if (m != null) {
-            this.markers.delete(m.getId());
+    public removeMarker(m: HtmlMarker): void {
+        if (this.markers.delete(m)) {
             this.root.removeChild(m.getRootElement());
         }
     }
