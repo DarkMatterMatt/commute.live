@@ -390,7 +390,10 @@ function onGeolocationError(err: GeolocationPositionError) {
         console.log(data.route, data.message, data);
     });
 
-    api.onWebSocketReconnect(() => state.loadActiveRoutesVehicles());
+    api.onWebSocketReconnect(() => {
+        state.loadActiveRoutesVehicles()
+            .catch(err => console.warn("Failed to reload vehicles after reconnecting", err));
+    });
 
     // on a user's first visit, show the menu after 5 seconds if they have a large screen
     if (state.isFirstVisit() && largeScreen()) {
