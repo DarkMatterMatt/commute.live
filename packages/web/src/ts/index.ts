@@ -2,19 +2,34 @@ import "../scss/styles.scss";
 import "core-js/stable";
 import "regenerator-runtime/runtime";
 import "./errorReporting";
-import "./analytics";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
+import type { Analytics } from "./Analytics";
 import { api } from "./Api";
+import { ConsoleAnalytics } from "./ConsoleAnalytics";
 import { largeScreen } from "./Helpers";
 import HtmlMarkerView from "./HtmlMarkerView";
 import { getTheme } from "./mapThemes";
+import { PostHogAnalytics } from "./PostHogAnalytics";
 import { render } from "./Render";
 import Search from "./Search";
 import { settings } from "./Settings";
-import { state } from "./State";
+import State from "./State";
 
 const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
+
+const posthogKey = process.env.POSTHOG_KEY;
+const posthogHost = process.env.POSTHOG_HOST;
+const analytics: Analytics = posthogKey && posthogHost
+    ? new PostHogAnalytics({
+        key: posthogKey,
+        host: posthogHost,
+        // a separate chunk, so PostHog isn't part of the main bundle
+        loadPostHog: async () => (await import("posthog-js")).default,
+    })
+    : new ConsoleAnalytics();
+
+const state = new State({ analytics });
 
 /*
  * DOM Element References
