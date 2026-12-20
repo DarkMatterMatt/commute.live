@@ -6,8 +6,7 @@ const { createWriteStream } = require("node:fs");
  * @param {string} command
  */
 function execSync(command) {
-    // package-lock.json is larger than the default 1 MiB output buffer.
-    return execSync_(command, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    return execSync_(command, { encoding: "utf8" });
 }
 
 /**
@@ -73,7 +72,7 @@ async function main({
             // Check if the project is affected.
             const projectName = subworkflowJobAndProjectNames[jobName];
             const affectedProjects = nxPrintAffected(sha);
-            affected[jobName] = affectedProjects.includes(projectName) || lockfileDependenciesChanged(sha) ? "1" : "";
+            affected[jobName] = affectedProjects.includes(projectName) ? "1" : "";
         }
         else {
             // Default to true if we can't find the last successful run.
@@ -193,36 +192,6 @@ function nxPrintAffected(baseSha) {
     }
 }
 const nxPrintAffectedCache = {};
-
-/**
- * Check whether any installed dependency in package-lock.json changed since the given commit.
- * .nxignore hides the lockfile from Nx, because Publish commits bump the workspace versions in it
- * and Nx would then mark every project as affected. Workspace entries are skipped here for the same
- * reason; changes to their dependencies also change their package.json, which Nx does see.
- * Must run after nxPrintAffected has fetched the commit.
- * @param {string} baseSha
- * @returns {boolean}
- */
-function lockfileDependenciesChanged(baseSha) {
-    if (!(baseSha in lockfileDependenciesChangedCache)) {
-        const base = JSON.stringify(readInstalledDependencies(baseSha));
-        const head = JSON.stringify(readInstalledDependencies("HEAD"));
-        lockfileDependenciesChangedCache[baseSha] = base !== head;
-        console.log("Lockfile dependencies changed since", baseSha, ":", base !== head);
-    }
-    return lockfileDependenciesChangedCache[baseSha];
-}
-/** @type {Record<string, boolean>} */
-const lockfileDependenciesChangedCache = {};
-
-/**
- * Read the installed packages from package-lock.json at the given commit, without the workspaces.
- * @param {string} sha
- */
-function readInstalledDependencies(sha) {
-    const lockfile = JSON.parse(execSync(`git show ${sha}:package-lock.json`));
-    return Object.entries(lockfile.packages).filter(([path]) => path.includes("node_modules/"));
-}
 
 /**
  * Fetch the given SHA from the GitHub repository.
