@@ -85,7 +85,7 @@ async function getIdForTrip(
             dsn: config.sentryDsn,
             release: config.commit,
             // the process handlers above log these errors, which reports them, and keep the process
-            // running instead of exiting. Dedupe would drop the hourly repeats of an ongoing failure
+            // running instead of exiting. Dedupe would drop hourly repeats of an ongoing failure
             integrations: defaults => defaults.filter(i =>
                 !["Dedupe", "OnUncaughtException", "OnUnhandledRejection"].includes(i.name)),
             // breadcrumbs would record request URLs, and Auckland's WebSocket URL holds its API key
