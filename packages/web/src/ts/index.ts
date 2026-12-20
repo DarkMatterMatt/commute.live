@@ -5,7 +5,7 @@ import "./errorReporting";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
 import type { Analytics } from "./Analytics";
-import { api } from "./Api";
+import { api, NetworkError } from "./Api";
 import { ConsoleAnalytics } from "./ConsoleAnalytics";
 import { largeScreen } from "./Helpers";
 import HtmlMarkerView from "./HtmlMarkerView";
@@ -390,7 +390,15 @@ function onGeolocationError(err: GeolocationPositionError) {
         console.log(data.route, data.message, data);
     });
 
-    api.onWebSocketReconnect(() => state.loadActiveRoutesVehicles());
+    api.onWebSocketReconnect(() => {
+        state.loadActiveRoutesVehicles().catch(err => {
+            if (err instanceof NetworkError) {
+                console.warn("Failed to reload vehicles after reconnecting", err);
+                return;
+            }
+            throw err;
+        });
+    });
 
     // on a user's first visit, show the menu after 5 seconds if they have a large screen
     if (state.isFirstVisit() && largeScreen()) {
