@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { Preconditions } from "@commutelive/common";
 import { Response } from "node-fetch";
 import WebSocket from "ws";
+import type { Logger } from "~/log";
 import { OccupancyStatus, TripDescriptor$ScheduleRelationship, type TripUpdate, TripUpdate$StopTimeUpdate$ScheduleRelationship, type VehiclePosition } from "~/types";
 import type { QueryApi } from "../api";
 import { RealtimePoller } from "../realtime_polling";
@@ -12,6 +14,18 @@ const SNAPSHOT_TIME = Date.UTC(2026, 11, 14, 12, 48, 24);
 
 function aRealtimeSnapshot(): Buffer {
     return readFileSync(new URL("./fixtures/realtime_legacy.json", import.meta.url));
+}
+
+function aFakeLogger(errors: unknown[]): Logger {
+    const ignore = () => {};
+    return {
+        label: "test",
+        debug: ignore,
+        verbose: ignore,
+        info: ignore,
+        warn: ignore,
+        error: (_message, ...moreObjects) => errors.push(...moreObjects),
+    };
 }
 
 function aFakeApi(requestedUrls: string[]): QueryApi {
@@ -39,6 +53,7 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
                 vehicleUpdates.push(vp);
                 return true;
             },
+            logger: aFakeLogger([]),
         });
 
         const updated = await poller.checkForRealtimeUpdate();
@@ -95,6 +110,7 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
             getWebSocketReadyState: () => WebSocket.CLOSED,
             addTripUpdate: () => true,
             addVehicleUpdate: () => true,
+            logger: aFakeLogger([]),
         });
 
         expect(await poller.checkForRealtimeUpdate()).toBe(true);
@@ -115,10 +131,31 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
             getWebSocketReadyState: () => WebSocket.OPEN,
             addTripUpdate: () => true,
             addVehicleUpdate: () => true,
+            logger: aFakeLogger([]),
         });
 
         expect(await poller.checkForRealtimeUpdate()).toBe(false);
 
         expect(requestedUrls).toEqual([]);
+    });
+
+    it("logs an empty response as an error naming the URL", async () => {
+        const loggedErrors: unknown[] = [];
+        const poller = new RealtimePoller({
+            url: REALTIME_API_URL,
+            queryApi: async () => new Response(""),
+            now: () => SNAPSHOT_TIME,
+            getWebSocketReadyState: () => WebSocket.CLOSED,
+            addTripUpdate: () => true,
+            addVehicleUpdate: () => true,
+            logger: aFakeLogger(loggedErrors),
+        });
+
+        expect(await poller.checkForRealtimeUpdate()).toBe(false);
+
+        const [err] = loggedErrors;
+        Preconditions.assert(err instanceof Error);
+        expect(err.message).toBe(
+            `Got an invalid response from ${REALTIME_API_URL}: SyntaxError: Unexpected end of JSON input`);
     });
 });
