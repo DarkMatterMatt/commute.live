@@ -12,9 +12,10 @@ export class NetworkError extends Error {
 const fetchJson = async (...args: Parameters<typeof fetch>) => {
     // built first, so an invalid request isn't mistaken for a network failure
     const request = new Request(...args);
+    let response: Response;
     let body: string;
     try {
-        const response = await fetch(request);
+        response = await fetch(request);
         body = await response.text();
     }
     catch (err) {
@@ -24,7 +25,12 @@ const fetchJson = async (...args: Parameters<typeof fetch>) => {
         }
         throw err;
     }
-    return JSON.parse(body);
+    try {
+        return JSON.parse(body);
+    }
+    catch (err) {
+        throw new Error(`Got an invalid response (HTTP ${response.status}) from ${request.url}`, { cause: err });
+    }
 };
 
 const fetchJsonMemo = memo(fetchJson);

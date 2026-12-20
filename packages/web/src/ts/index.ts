@@ -392,10 +392,11 @@ function onGeolocationError(err: GeolocationPositionError) {
 
     api.onWebSocketReconnect(() => {
         state.loadActiveRoutesVehicles().catch(err => {
-            if (!(err instanceof NetworkError)) {
-                throw err;
+            if (err instanceof NetworkError) {
+                console.warn("Failed to reload vehicles after reconnecting", err);
+                return;
             }
-            console.warn("Failed to reload vehicles after reconnecting", err);
+            throw err;
         });
     });
 
