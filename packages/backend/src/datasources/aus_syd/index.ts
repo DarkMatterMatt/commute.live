@@ -3,7 +3,7 @@ import Graceful from "node-graceful";
 import type { DataSource, SqlDatabase } from "~/types";
 import { createApiClient } from "./api";
 import { makeId, regionCode } from "./id";
-import { checkForRealtimeUpdate, getStatus as getRealtimeStatus, getTripUpdates, getVehicleUpdates, initializeRealtime, registerTripUpdateListener, registerVehicleUpdateListener } from "./realtime";
+import { RealtimeData } from "./realtime";
 import type { NSWSource } from "./realtime_polling";
 import { buses, ferries_sydneyferries, lightrail_cbdandsoutheast, lightrail_innerwest, lightrail_newcastle, metro, nswtrains, sydneytrains } from "./sources/";
 import { StaticData } from "./static";
@@ -27,7 +27,11 @@ export function createAusSyd(apiKey: string): DataSource {
 
     let staticData: StaticData | undefined;
 
+    let realtimeData: RealtimeData | undefined;
+
     const getStaticData = () => Preconditions.checkExists(staticData, "Static data is not initialized yet.");
+
+    const getRealtimeData = () => Preconditions.checkExists(realtimeData, "Realtime data is not initialized yet.");
 
     const getDatabase = (): SqlDatabase => getStaticData().getDatabase();
 
@@ -47,7 +51,7 @@ export function createAusSyd(apiKey: string): DataSource {
 
         defaultRouteIds: [makeId(700, "333"), makeId(2, "T8"), makeId(4, "F8")],
 
-        checkForRealtimeUpdate,
+        checkForRealtimeUpdate: () => getRealtimeData().checkForRealtimeUpdate(),
 
         checkForStaticUpdate: () => getStaticData().checkForStaticUpdate(),
 
@@ -64,7 +68,7 @@ export function createAusSyd(apiKey: string): DataSource {
             getShapes(getDatabase(), id),
 
         getStatus: async () => ({
-            realtime: await getRealtimeStatus(),
+            realtime: await getRealtimeData().getStatus(),
             static: await getStaticData().getStatus(),
         }),
 
@@ -72,23 +76,30 @@ export function createAusSyd(apiKey: string): DataSource {
             getTripIdByTripDetails(getDatabase(), routeId, directionId, startTime),
 
         getTripUpdates: shortName =>
-            getTripUpdates(getDatabase(), shortName),
+            getRealtimeData().getTripUpdates(shortName),
 
         getVehicleUpdates: shortName =>
-            getVehicleUpdates(getDatabase(), shortName),
+            getRealtimeData().getVehicleUpdates(shortName),
 
         initialize: async cacheDir => {
             const newStaticData = new StaticData({ cacheDir, gtfsUrl: GTFS_URL, queryApi, sleep });
             staticData = newStaticData;
             Graceful.on("exit", () => newStaticData.close());
-            await Promise.all([
-                initializeRealtime(cacheDir, REALTIME_API_URLS, queryApi, getDatabase),
-                newStaticData.initialize(),
-            ]);
+            const newRealtimeData = new RealtimeData({
+                sources: REALTIME_API_URLS,
+                queryApi,
+                getDatabase,
+                now: Date.now,
+            });
+            realtimeData = newRealtimeData;
+            Graceful.on("exit", () => newRealtimeData.close());
+            await newStaticData.initialize();
         },
 
-        registerTripUpdateListener,
+        registerTripUpdateListener: listener =>
+            getRealtimeData().registerTripUpdateListener(listener),
 
-        registerVehicleUpdateListener,
+        registerVehicleUpdateListener: listener =>
+            getRealtimeData().registerVehicleUpdateListener(listener),
     };
 }
