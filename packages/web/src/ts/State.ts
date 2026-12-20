@@ -1,6 +1,6 @@
 import { defaultProjection, type Id, type LatLng, type LiveVehicle, type PartialRegionDataResult, type Path, type PathValue, Preconditions, type RegionDataResult } from "@commutelive/common";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
-import type { Analytics } from "./analytics";
+import type { Analytics } from "./Analytics";
 import { api } from "./Api";
 import { isEmptyObject, localStorageEnabled } from "./Helpers";
 import type HtmlMarkerView from "./HtmlMarkerView";

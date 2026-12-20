@@ -1,41 +1,36 @@
-import type { PostHog, Properties } from "posthog-js";
+import type { PostHog } from "posthog-js";
+import type { Analytics, EventProperties } from "./Analytics";
 
-interface AnalyticsOpts {
-    /** PostHog project key and API host. Analytics is off unless both are set. */
-    key: string | undefined;
-    host: string | undefined;
+interface PostHogAnalyticsOpts {
+    key: string;
+    host: string;
     loadPostHog: () => Promise<PostHog>;
 }
 
 /**
  * Sends page views, interactions and product events to PostHog.
  */
-export class Analytics {
+export class PostHogAnalytics implements Analytics {
     /**
-     * Resolves to PostHog once it has loaded, or to undefined when analytics is off or PostHog
-     * failed to load.
+     * Resolves to PostHog once it has loaded, or to undefined if it failed to load.
      */
     private readonly posthogLoaded: Promise<PostHog | undefined>;
 
     public constructor(
-        private readonly opts: AnalyticsOpts,
+        private readonly opts: PostHogAnalyticsOpts,
     ) {
         this.posthogLoaded = this.load();
     }
 
     /**
-     * Records a product event in PostHog, once it has loaded. Does nothing when analytics is off.
+     * Records a product event in PostHog, once it has loaded.
      */
-    public captureEvent(event: string, properties: Properties): void {
+    public captureEvent(event: string, properties: EventProperties): void {
         void this.posthogLoaded.then(posthog => posthog?.capture(event, properties));
     }
 
     private load(): Promise<PostHog | undefined> {
         const { key, host } = this.opts;
-        if (!key || !host) {
-            return Promise.resolve(undefined);
-        }
-
         const loading = this.opts.loadPostHog().then(posthog => {
             posthog.init(key, {
                 api_host: host,
