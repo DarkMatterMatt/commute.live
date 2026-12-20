@@ -1,5 +1,5 @@
 import type { JSONSerializable } from "@commutelive/common";
-import { MultiPersistentWebSocket, parseEnum, RollingAverageByTime } from "~/helpers/";
+import { type MultiPersistentWebSocket, type MultiPersistentWebSocketOpts, parseEnum, RollingAverageByTime } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { FeedEntity, Position, StopTimeUpdate, TripDescriptor, TripUpdate, TripUpdate$StopTimeEvent, VehicleDescriptor, VehiclePosition } from "~/types";
 import { CongestionLevel, OccupancyStatus, TripDescriptor$ScheduleRelationship, TripUpdate$StopTimeUpdate$ScheduleRelationship, VehicleStopStatus } from "~/types/";
@@ -9,125 +9,125 @@ import { CongestionLevel, OccupancyStatus, TripDescriptor$ScheduleRelationship, 
  */
 const RESTART_DELAY = [200, 3000, 8000, 20_000, 40_000, 60_000, 90_000, 120_000];
 
+const CONCURRENT_CONNECTIONS = 2;
+
 const log = getLogger("NZLAKL/realtime/ws");
 
-let mpws: MultiPersistentWebSocket;
-const consecutiveErrors: number[] = [];
+export type WebSocketConnections =
+    Pick<MultiPersistentWebSocket, "getLastReceive" | "readyState" | "send" | "terminate">;
 
-let addTripUpdate: (tripUpdate: TripUpdate) => boolean;
-
-let addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
-
-const recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000);
-
-const recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000);
-
-export async function getStatus(): Promise<JSONSerializable> {
-    return {
-        readyState: getReadyState(),
-        lastReceiveTime: mpws.getLastReceive(),
-        consecutiveErrors,
-        recentTripUpdatesAverageAge: recentTripUpdatesAverageAge.getAverage(),
-        recentVehiclePositionsAverageAge: recentVehiclePositionsAverageAge.getAverage(),
-    };
+interface RealtimeWebSocketOpts {
+    url: string;
+    now: () => number;
+    connect: (opts: MultiPersistentWebSocketOpts) => WebSocketConnections;
+    addTripUpdate: (tripUpdate: TripUpdate) => boolean;
+    addVehicleUpdate: (vehicleUpdate: VehiclePosition) => boolean;
 }
 
-export function getReadyState(): number {
-    return mpws.readyState;
-}
-
-/**
- * The WebSocket closed (we should probably restart it).
- */
-function onClose(wsIdx: number, code: number, reason: string): undefined | number {
-    log.debug(`WebSocket[${wsIdx}] closed.`, `Code ${code}, restarting in 500ms`, reason);
-    return 500;
-}
-
-/**
- * An error occurred and the WebSocket will be restarted.
- */
-function onError(wsIdx: number, err: Error): undefined | number {
-    consecutiveErrors[wsIdx]++;
-    const delay = RESTART_DELAY[Math.min(consecutiveErrors[wsIdx], RESTART_DELAY.length - 1)];
-
-    const errToLog = err.message.includes("Unexpected server response") ? err.message : err;
-    log.warn(`WebSocket[${wsIdx}] errored.`,
-        `${consecutiveErrors[wsIdx]} consecutive errors, restarting in ${delay}ms.`, errToLog);
-    return delay;
-}
-
-/**
- * Received a message.
- */
-function onMessage(wsIdx: number, data_: string): void {
-    // NOTE: AT's WebSocket incorrectly uses camelCase keys, string timestamps, and string enums
-    const data: FeedEntity & AsCamelCase<FeedEntity> = JSON.parse(data_);
-
-    const { id: _id, vehicle, alert: _alert } = data;
-    const trip_update = data.trip_update ?? data.tripUpdate;
-
-    if (trip_update != null) {
-        const tu = fixTripUpdate(trip_update);
-        if (addTripUpdate(tu) && tu.timestamp != null) {
-            recentTripUpdatesAverageAge.add(Date.now() - (tu.timestamp * 1000));
-        }
-        return;
-    }
-
-    if (vehicle != null) {
-        const vp = fixVehiclePosition(vehicle);
-        if (addVehicleUpdate(vp) && vp.timestamp != null) {
-            recentVehiclePositionsAverageAge.add(Date.now() - (vp.timestamp * 1000));
-        }
-        return;
-    }
-}
-
-/**
- * A new WebSocket connection was opened.
- */
-function onOpen(wsIdx: number): void {
-    // reset number of errors
-    log.verbose(`WebSocket[${wsIdx}] opened successfully after ${consecutiveErrors[wsIdx]} consecutive errors.`);
-    consecutiveErrors[wsIdx] = 0;
-
-    mpws.send(wsIdx, JSON.stringify({
-        // appears to be a stripped-down GraphQL API
-        filters: {},
-        query: "{ id vehicle tripUpdate trip_update alert }",
-    }));
-}
-
-export async function initialize(
-    url: string,
-    addTripUpdate_: (tripUpdate: TripUpdate) => boolean,
-    addVehicleUpdate_: (vehicleUpdate: VehiclePosition) => boolean,
-): Promise<void> {
-    addTripUpdate = addTripUpdate_;
-    addVehicleUpdate = addVehicleUpdate_;
-
-    const concurrentConnections = 2;
-    consecutiveErrors.length = concurrentConnections;
-    consecutiveErrors.fill(0);
-
-    mpws = new MultiPersistentWebSocket({
+export class RealtimeWebSocket {
+    private readonly consecutiveErrors: number[] = new Array(CONCURRENT_CONNECTIONS).fill(0);
+    private readonly recentTripUpdatesAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
+    private readonly recentVehiclePositionsAverageAge = new RollingAverageByTime(2 * 60 * 1000, this.opts.now);
+    private readonly mpws = this.opts.connect({
         allConnectionsSilentThreshold: 30 * 60 * 1000,
-        concurrentConnections,
+        concurrentConnections: CONCURRENT_CONNECTIONS,
         lagThreshold: 6000,
         logger: getLogger(`${log.label}:MultiPersistentWebSocket`),
-        onClose,
-        onError,
-        onMessage,
-        onOpen,
+        onClose: (wsIdx, code, reason) => this.onClose(wsIdx, code, reason),
+        onError: (wsIdx, err) => this.onError(wsIdx, err),
+        onMessage: (wsIdx, data) => this.onMessage(wsIdx, data),
+        onOpen: wsIdx => this.onOpen(wsIdx),
         stallThreshold: 5000, // restart if server doesn't send us anything for 5 seconds
         startDelayBetweenConnections: 5000,
-        url: wsIdx => `${url}#${wsIdx}`,
+        url: wsIdx => `${this.opts.url}#${wsIdx}`,
     });
-}
 
-export async function terminate(): Promise<void> {
-    mpws.terminate();
+    public constructor(
+        private readonly opts: RealtimeWebSocketOpts,
+    ) {}
+
+    public async getStatus(): Promise<JSONSerializable> {
+        return {
+            readyState: this.getReadyState(),
+            lastReceiveTime: this.mpws.getLastReceive(),
+            consecutiveErrors: this.consecutiveErrors,
+            recentTripUpdatesAverageAge: this.recentTripUpdatesAverageAge.getAverage(),
+            recentVehiclePositionsAverageAge: this.recentVehiclePositionsAverageAge.getAverage(),
+        };
+    }
+
+    public getReadyState(): number {
+        return this.mpws.readyState;
+    }
+
+    public terminate(): void {
+        this.mpws.terminate();
+    }
+
+    /**
+     * The WebSocket closed (we should probably restart it).
+     */
+    private onClose(wsIdx: number, code: number, reason: string): undefined | number {
+        log.debug(`WebSocket[${wsIdx}] closed.`, `Code ${code}, restarting in 500ms`, reason);
+        return 500;
+    }
+
+    /**
+     * An error occurred and the WebSocket will be restarted.
+     */
+    private onError(wsIdx: number, err: Error): undefined | number {
+        this.consecutiveErrors[wsIdx]++;
+        const delay = RESTART_DELAY[Math.min(this.consecutiveErrors[wsIdx], RESTART_DELAY.length - 1)];
+
+        const errToLog = err.message.includes("Unexpected server response") ? err.message : err;
+        log.warn(`WebSocket[${wsIdx}] errored.`,
+            `${this.consecutiveErrors[wsIdx]} consecutive errors, restarting in ${delay}ms.`, errToLog);
+        return delay;
+    }
+
+    /**
+     * Received a message.
+     */
+    private onMessage(wsIdx: number, data_: string): void {
+        // NOTE: AT's WebSocket incorrectly uses camelCase keys, string timestamps, and string enums
+        const data: FeedEntity & AsCamelCase<FeedEntity> = JSON.parse(data_);
+
+        const { id: _id, vehicle, alert: _alert } = data;
+        const trip_update = data.trip_update ?? data.tripUpdate;
+
+        if (trip_update != null) {
+            const tu = fixTripUpdate(trip_update);
+            if (this.opts.addTripUpdate(tu) && tu.timestamp != null) {
+                this.recentTripUpdatesAverageAge.add(this.opts.now() - (tu.timestamp * 1000));
+            }
+            return;
+        }
+
+        if (vehicle != null) {
+            const vp = fixVehiclePosition(vehicle);
+            if (this.opts.addVehicleUpdate(vp) && vp.timestamp != null) {
+                this.recentVehiclePositionsAverageAge.add(this.opts.now() - (vp.timestamp * 1000));
+            }
+            return;
+        }
+    }
+
+    /**
+     * A new WebSocket connection was opened.
+     */
+    private onOpen(wsIdx: number): void {
+        const errors = this.consecutiveErrors[wsIdx];
+        log.verbose(`WebSocket[${wsIdx}] opened successfully after ${errors} consecutive errors.`);
+
+        // reset number of errors
+        this.consecutiveErrors[wsIdx] = 0;
+
+        this.mpws.send(wsIdx, JSON.stringify({
+            // appears to be a stripped-down GraphQL API
+            filters: {},
+            query: "{ id vehicle tripUpdate trip_update alert }",
+        }));
+    }
 }
 
 type SnakeToCamelCase<S> = S extends `${infer T}_${infer U}`
