@@ -2,9 +2,9 @@ import "../scss/styles.scss";
 import "core-js/stable";
 import "regenerator-runtime/runtime";
 import "./errorReporting";
-import "./analytics";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
+import { Analytics } from "./analytics";
 import { api } from "./Api";
 import { largeScreen } from "./Helpers";
 import HtmlMarkerView from "./HtmlMarkerView";
@@ -12,9 +12,18 @@ import { getTheme } from "./mapThemes";
 import { render } from "./Render";
 import Search from "./Search";
 import { settings } from "./Settings";
-import { state } from "./State";
+import State from "./State";
 
 const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
+
+const analytics = new Analytics({
+    key: process.env.POSTHOG_KEY,
+    host: process.env.POSTHOG_HOST,
+    // a separate chunk, so PostHog isn't part of the main bundle
+    loadPostHog: async () => (await import("posthog-js")).default,
+});
+
+const state = new State({ analytics });
 
 /*
  * DOM Element References
