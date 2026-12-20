@@ -1,7 +1,7 @@
 export type { Database as SqlDatabase } from "better-sqlite3";
 
 export * from "./gtfs-realtime";
-export * from "./gtfs-static";
+export type * from "./gtfs-static";
 
 export {
     type TranslatedString$Translation as Translation,

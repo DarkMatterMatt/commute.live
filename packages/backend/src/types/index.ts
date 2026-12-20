@@ -1,4 +1,4 @@
-export * from "./datasource";
+export type * from "./datasource";
 export * from "./gtfs/";
-export * from "./timer";
-export * from "./websocket";
+export type * from "./timer";
+export type * from "./websocket";

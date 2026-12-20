@@ -54,9 +54,9 @@ export async function executeRoute<
     headers: Record<string, string> = {},
     commit: string | undefined = undefined,
 ): Promise<{
-        response: (HttpResponse & { status: string });
-        body: ({ status: "success"; } & T) | ({ status: "error"; } & Record<string, any>) | null;
-    }> {
+    response: (HttpResponse & { status: string });
+    body: ({ status: "success"; } & T) | ({ status: "error"; } & Record<string, any>) | null;
+}> {
     const mockRes = setupMockResponse();
     const createdRoute = route.createRoute({
         params,

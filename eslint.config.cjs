@@ -1,6 +1,7 @@
 const { fixupConfigRules, fixupPluginRules } = require("@eslint/compat");
 const { FlatCompat } = require("@eslint/eslintrc");
 const js = require("@eslint/js");
+const stylistic = require("@stylistic/eslint-plugin");
 const typescriptEslint = require("@typescript-eslint/eslint-plugin");
 const tsParser = require("@typescript-eslint/parser");
 const _import = require("eslint-plugin-import");
@@ -28,6 +29,7 @@ module.exports = [{
         },
     },
     plugins: {
+        "@stylistic": stylistic,
         "@typescript-eslint": fixupPluginRules(typescriptEslint),
         "import": fixupPluginRules(_import),
     },
@@ -50,16 +52,15 @@ module.exports = [{
         "arrow-spacing": "warn",
         "@typescript-eslint/await-thenable": "error",
         "brace-style": "off",
-        "@typescript-eslint/brace-style": ["warn", "stroustrup"],
-        "@typescript-eslint/camelcase": "off",
+        "@stylistic/brace-style": ["warn", "stroustrup"],
         "comma-dangle": "off",
-        "@typescript-eslint/comma-dangle": ["warn", "always-multiline"],
+        "@stylistic/comma-dangle": ["warn", "always-multiline"],
         "comma-spacing": "off",
-        "@typescript-eslint/comma-spacing": "warn",
+        "@stylistic/comma-spacing": "warn",
         "@typescript-eslint/consistent-type-exports": ["warn"],
         "@typescript-eslint/consistent-type-imports": ["warn"],
         "eqeqeq": ["error", "smart"],
-        "@typescript-eslint/indent": ["warn", 4, {
+        "@stylistic/indent": ["warn", 4, {
             SwitchCase: 1,
         }],
         "key-spacing": "warn",
@@ -78,6 +79,7 @@ module.exports = [{
         "no-trailing-spaces": "warn",
         "@typescript-eslint/no-unused-vars": ["warn", {
             argsIgnorePattern: "^_+",
+            caughtErrors: "none",
             varsIgnorePattern: "^_+",
         }],
         "object-curly-newline": ["warn", {
@@ -103,7 +105,7 @@ module.exports = [{
         "prefer-destructuring": "warn",
         "prefer-template": "warn",
         "quotes": "off",
-        "@typescript-eslint/quotes": ["warn", "double", {
+        "@stylistic/quotes": ["warn", "double", {
             avoidEscape: true,
         }],
         "quote-props": ["warn", "consistent-as-needed"],
