@@ -348,7 +348,7 @@ function onGeolocationError(err: GeolocationPositionError) {
      */
 
     if ("serviceWorker" in navigator) {
-        // can fail transiently (e.g. mid-deploy) or be refused by crawlers; app works without it
+        // some browsers refuse registration (Googlebot, embedded browsers); app works without it
         navigator.serviceWorker.register("service-worker.js", { scope: "." })
             .catch(e => console.warn("Service worker registration failed", e));
     }
