@@ -14,8 +14,9 @@ See the [example `.env`](./example.env) file. A default value of ⭐ indicates t
 | `WS_URL`                      | WebSocket connection URL for the [Commute.live backend](../backend/).                                 | string    | ⭐            |
 | `PWA_BASE_URL`                | URL that this webpage will be hosted at.                                                              | string    | ⭐            |
 | `GMAPS_KEY`                   | API key for [Google Maps](https://developers.google.com/maps/documentation/javascript/get-api-key).   | string    | ⭐            |
-| `GTAG_ID`                     | Google tag for analytics / advertising.                                                               | string    | ⭐            |
 | `LINK_GITHUB`                 | Link to the main Commute.live GitHub repository.                                                      | string    | ⭐            |
 | `LINK_GITHUB_CLIENT`          | Link to the website section of Commute.live GitHub repository.                                        | string    | ⭐            |
 | `LINK_GITHUB_SERVER`          | Link to the backend section of Commute.live GitHub repository.                                        | string    | ⭐            |
+| `POSTHOG_HOST`                | [PostHog](https://posthog.com/) API host, e.g. `https://us.i.posthog.com`. Analytics is off when unset. | string    | undefined     |
+| `POSTHOG_KEY`                 | PostHog project API key. Analytics is off when unset.                                                 | string    | undefined     |
 | `WEB_SENTRY_DSN`              | [Sentry](https://sentry.io/) DSN for reporting errors. Errors are not reported when unset.            | string    | undefined     |
