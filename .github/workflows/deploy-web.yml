@@ -44,24 +44,26 @@ jobs:
             echo "API_URL=$API_URL"
             echo "COMMIT_SHA=$GITHUB_SHA"
             echo "GMAPS_KEY=$GMAPS_KEY"
-            echo "GTAG_ID=$GTAG_ID"
             echo "LINK_GITHUB=$LINK_GITHUB"
             echo "LINK_GITHUB_CLIENT=$LINK_GITHUB_CLIENT"
             echo "LINK_GITHUB_SERVER=$LINK_GITHUB_SERVER"
             echo "PWA_BASE_URL=$PWA_BASE_URL"
             echo "WS_URL=$WS_URL"
             echo "WEB_SENTRY_DSN=$WEB_SENTRY_DSN"
+            echo "POSTHOG_HOST=$POSTHOG_HOST"
+            echo "POSTHOG_KEY=$POSTHOG_KEY"
           } > .env
         env:
           API_URL: ${{ vars.API_URL }}
           GMAPS_KEY: ${{ vars.GMAPS_KEY }}
-          GTAG_ID: ${{ vars.GTAG_ID }}
           LINK_GITHUB: ${{ vars.LINK_GITHUB }}
           LINK_GITHUB_CLIENT: ${{ vars.LINK_GITHUB_CLIENT }}
           LINK_GITHUB_SERVER: ${{ vars.LINK_GITHUB_SERVER }}
           PWA_BASE_URL: ${{ vars.PWA_BASE_URL }}
           WS_URL: ${{ vars.WS_URL }}
           WEB_SENTRY_DSN: ${{ vars.WEB_SENTRY_DSN }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
 
       - name: 🛠️ Build
         run: npx lerna run --scope=*/web build
@@ -106,7 +108,6 @@ jobs:
           {
             echo "API_URL=$API_URL"
             echo "GMAPS_KEY=$GMAPS_KEY"
-            echo "GTAG_ID=$GTAG_ID"
             echo "LINK_GITHUB=$LINK_GITHUB"
             echo "LINK_GITHUB_CLIENT=$LINK_GITHUB_CLIENT"
             echo "LINK_GITHUB_SERVER=$LINK_GITHUB_SERVER"
@@ -116,7 +117,6 @@ jobs:
         env:
           API_URL: ${{ vars.API_URL }}
           GMAPS_KEY: ${{ secrets.PERCY_GMAPS_KEY }}
-          GTAG_ID: ${{ vars.GTAG_ID }}
           LINK_GITHUB: ${{ vars.LINK_GITHUB }}
           LINK_GITHUB_CLIENT: ${{ vars.LINK_GITHUB_CLIENT }}
           LINK_GITHUB_SERVER: ${{ vars.LINK_GITHUB_SERVER }}
