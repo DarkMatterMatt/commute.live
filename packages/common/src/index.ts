@@ -1,4 +1,4 @@
-export * from "./api";
+export type * from "./api";
 export * from "./array";
 export * from "./errors";
 export * from "./geo";
@@ -7,4 +7,4 @@ export * from "./number";
 export * from "./promises";
 export * from "./test-helpers";
 export * from "./time";
-export * from "./types";
+export type * from "./types";
