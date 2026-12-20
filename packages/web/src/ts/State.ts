@@ -1,5 +1,6 @@
 import { defaultProjection, type Id, type LatLng, type LiveVehicle, type PartialRegionDataResult, type Path, type PathValue, Preconditions, type RegionDataResult } from "@commutelive/common";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
+import type { Analytics } from "./Analytics";
 import { api } from "./Api";
 import { isEmptyObject, localStorageEnabled } from "./Helpers";
 import type HtmlMarkerView from "./HtmlMarkerView";
@@ -23,7 +24,9 @@ interface ParsedState {
     map: [lat: number, lng: number, zoom: number];
 }
 
-let instance: State | null = null;
+interface StateOpts {
+    analytics: Analytics;
+}
 
 class State {
     /** Is the user's first visit (i.e. user has never modified the default routes & settings). */
@@ -37,16 +40,9 @@ class State {
 
     private persistentState: ParsedState | null = null;
 
-    private constructor() {
-        //
-    }
-
-    public static getInstance(): State {
-        if (instance == null) {
-            instance = new State();
-        }
-        return instance;
-    }
+    public constructor(
+        private readonly opts: StateOpts,
+    ) {}
 
     private static migrate(data: Record<string, any>): ParsedState | null {
         const version = data.version as number;
@@ -250,11 +246,14 @@ class State {
         const hash = window.location.hash.replace(/^#/, "");
 
         let data;
+        let dataSource: "url" | "saved" | undefined;
         if (hash) {
             data = decompressFromEncodedURIComponent(hash);
+            dataSource = data ? "url" : undefined;
         }
         if (!data && localStorageEnabled()) {
             data = localStorage.getItem("state");
+            dataSource = data ? "saved" : undefined;
         }
         const parsedState = State.migrate(data ? JSON.parse(data) : {});
         this.bIsFirstVisit = parsedState == null;
@@ -265,7 +264,16 @@ class State {
         settings.import(state.settings);
         for (const [name, setting] of settings.getAll()) {
             setting.addChangeListener(val => this.save(`settings.${name}`, val), false);
+            setting.addUserChangeListener(val => {
+                this.opts.analytics.captureEvent("setting_changed", { setting: name, value: val });
+            });
         }
+
+        this.opts.analytics.captureEvent("app_loaded", {
+            state_source: parsedState == null ? "default" : dataSource,
+            region: state.settings.currentRegion,
+            active_routes: state.routes.filter(([, active]) => active).length,
+        });
 
         return {
             map: {
@@ -327,6 +335,7 @@ class State {
         }
         render.removeActiveRoute($activeRoute, region);
         this.saveRoutes();
+        this.opts.analytics.captureEvent("route_removed", { region: region.code, route: id });
     }
 
     public async activateRoute({ region: regionCode, id, shortName, longName, type }: SearchRoute): Promise<void> {
@@ -369,6 +378,7 @@ class State {
 
         await route.activate();
         this.saveRoutes();
+        this.opts.analytics.captureEvent("route_added", { region: regionCode, route: id, route_type: type });
     }
 
     private async loadRouteVehicles(id: Id): Promise<void> {
@@ -410,5 +420,3 @@ class State {
 }
 
 export default State;
-
-export const state = State.getInstance();

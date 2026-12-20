@@ -20,6 +20,13 @@ export abstract class Setting<Name extends string, V> {
         }
     }
 
+    /**
+     * Listens only for changes the user makes on the page, not for values set in code.
+     */
+    public addUserChangeListener(l: (value: V, name: Name) => void): void {
+        this.$elem.addEventListener("change", () => l(this.value, this.name));
+    }
+
     public removeChangeListener(l: (value: V, name: Name) => void): void {
         this.changeListeners = this.changeListeners.filter(x => x !== l);
     }
