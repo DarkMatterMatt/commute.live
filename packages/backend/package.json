@@ -61,7 +61,8 @@
       },
       "lint": {
         "dependsOn": [
-          "^build"
+          "^build",
+          "generate:proto"
         ],
         "outputs": []
       },
@@ -80,7 +81,8 @@
       },
       "typecheck": {
         "dependsOn": [
-          "^build"
+          "^build",
+          "generate:proto"
         ],
         "outputs": []
       }
