@@ -1,6 +1,7 @@
 import "../scss/styles.scss";
 import "core-js/stable";
 import "regenerator-runtime/runtime";
+import "./errorReporting";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
 import { api } from "./Api";

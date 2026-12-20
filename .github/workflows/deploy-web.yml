@@ -50,6 +50,7 @@ jobs:
             echo "LINK_GITHUB_SERVER=$LINK_GITHUB_SERVER"
             echo "PWA_BASE_URL=$PWA_BASE_URL"
             echo "WS_URL=$WS_URL"
+            echo "WEB_SENTRY_DSN=$WEB_SENTRY_DSN"
           } > .env
         env:
           API_URL: ${{ secrets.API_URL }}
@@ -60,6 +61,8 @@ jobs:
           LINK_GITHUB_SERVER: ${{ secrets.LINK_GITHUB_SERVER }}
           PWA_BASE_URL: ${{ secrets.PWA_BASE_URL }}
           WS_URL: ${{ secrets.WS_URL }}
+          # Sentry DSNs for browsers are public: they ship in the page's JavaScript
+          WEB_SENTRY_DSN: https://f8dddb8dd67ddf2e08e3302e484644ae@o4512632131682304.ingest.us.sentry.io/4512632935546880
 
       - name: 🛠️ Build
         run: npx lerna run --scope=*/web build
