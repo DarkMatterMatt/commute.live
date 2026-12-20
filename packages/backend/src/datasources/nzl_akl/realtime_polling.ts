@@ -66,7 +66,7 @@ export class RealtimePoller {
             return json.response.entity;
         }
         catch (err) {
-            throw new Error(`Got an invalid response from ${url}: ${String(err)}`);
+            throw new Error(`Got an invalid response from ${url}`, { cause: err });
         }
     }
 

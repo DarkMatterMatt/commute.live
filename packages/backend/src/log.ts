@@ -33,8 +33,8 @@ const formatWithInspect = (val: any): string => {
 
 const jsonStringifyErrors = (_key: string, value: any) => {
     if (value instanceof Error) {
-        const { name, message, stack } = value;
-        return { name, message, stack };
+        const { name, message, stack, cause } = value;
+        return { name, message, stack, cause };
     }
     return value;
 };

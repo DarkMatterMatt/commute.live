@@ -155,7 +155,8 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
 
         const [err] = loggedErrors;
         Preconditions.assert(err instanceof Error);
-        expect(err.message).toBe(
-            `Got an invalid response from ${REALTIME_API_URL}: SyntaxError: Unexpected end of JSON input`);
+        expect(err.message).toBe(`Got an invalid response from ${REALTIME_API_URL}`);
+        Preconditions.assert(err.cause instanceof SyntaxError);
+        expect(err.cause.message).toBe("Unexpected end of JSON input");
     });
 });
