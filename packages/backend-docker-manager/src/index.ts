@@ -2,68 +2,10 @@ import http from "node:http";
 import { containerExists, pullImage, removeWorker, renameStartingContainer, startWorker } from "./docker.js";
 import { getEnv, getWorkerEnv } from "./env.js";
 import { log } from "./log.js";
+import { WorkerReloader } from "./reloader.js";
 import { createHttpServer, createHttpsServer, createWebhookMiddleware } from "./webhook.js";
 
-let restartQueued = false;
-let onWorkerLoad: null | (() => void) = null;
-
-async function requestReloadWorker(...args: Parameters<typeof gracefullyReloadWorker>) {
-    if (onWorkerLoad != null) {
-        restartQueued = true;
-        return;
-    }
-
-    restartQueued = false;
-    await gracefullyReloadWorker(...args);
-
-    if (restartQueued) {
-        await requestReloadWorker(...args);
-    }
-}
-
-async function gracefullyReloadWorker(
-    workerImage: string,
-    workerName: string,
-    workerCallbackPort: number,
-    maxMemoryInBytes: null | number,
-) {
-    // this will be resolved when the worker is loaded
-    const loaded = new Promise<void>(res => onWorkerLoad = res);
-
-    if (workerImage.includes("/")) {
-        log("Downloading updates");
-        await pullImage(workerImage);
-    }
-    else {
-        log(`Using local image: ${workerImage}`);
-    }
-
-    // start new worker
-    log("Starting new worker");
-    await removeWorker(`${workerName}-starting`);
-    await startWorker(
-        workerImage,
-        `${workerName}-starting`,
-        await getWorkerEnv(),
-        `http://localhost:${workerCallbackPort}/`,
-        maxMemoryInBytes,
-    );
-
-    // wait for worker to load
-    log("Waiting for new worker to load");
-    await loaded;
-    onWorkerLoad = null;
-
-    // stop and remove old worker
-    log("Stopping old worker");
-    await removeWorker(workerName);
-
-    // rename new "starting" worker to the actual worker name
-    await renameStartingContainer(workerName);
-    log("Finished graceful reload");
-}
-
-function startInternalListener(workerCallbackPort: number, reload: () => void) {
+function startInternalListener(workerCallbackPort: number, reload: () => void, workerLoaded: () => void) {
     http.createServer((req, res) => {
         if (req.url === "/reload") {
             // development/debugging request to reload the worker
@@ -75,7 +17,7 @@ function startInternalListener(workerCallbackPort: number, reload: () => void) {
         }
 
         // listen for workers being loaded
-        onWorkerLoad?.();
+        workerLoaded();
         res.writeHead(204);
         res.end();
     }).listen(workerCallbackPort);
@@ -84,16 +26,21 @@ function startInternalListener(workerCallbackPort: number, reload: () => void) {
 (async () => {
     const env = await getEnv();
 
-    const reload = () => requestReloadWorker(
-        env.MANAGER_WORKER_IMAGE,
-        env.MANAGER_WORKER_NAME,
-        env.MANAGER_INTERNAL_PORT,
-        env.MANAGER_WORKER_MAX_MEMORY ?? null,
-    );
+    const reloader = new WorkerReloader({
+        workerImage: env.MANAGER_WORKER_IMAGE,
+        workerName: env.MANAGER_WORKER_NAME,
+        workerCallbackPort: env.MANAGER_INTERNAL_PORT,
+        maxMemoryInBytes: env.MANAGER_WORKER_MAX_MEMORY ?? null,
+        bootTimeoutMs: env.MANAGER_WORKER_BOOT_TIMEOUT,
+        docker: { pullImage, removeWorker, renameStartingContainer, startWorker },
+        getWorkerEnv,
+        sleep: ms => new Promise(res => setTimeout(res, ms)),
+    });
+    const reload = () => reloader.requestReload();
 
     // listen for workers being loaded
     log("Starting internal listener");
-    startInternalListener(env.MANAGER_INTERNAL_PORT, reload);
+    startInternalListener(env.MANAGER_INTERNAL_PORT, reload, () => reloader.workerLoaded());
 
     // get middleware for handling GitHub webhooks
     const middleware = createWebhookMiddleware(

@@ -33,6 +33,7 @@ export async function getEnv() {
         MANAGER_SSL_CERT_FILE: file({ default: undefined }),
         MANAGER_SSL_KEY_FILE: file({ default: undefined }),
         MANAGER_USE_SSL: bool({ default: false }),
+        MANAGER_WORKER_BOOT_TIMEOUT: num({ default: 15 * 60 * 1000 }),
         MANAGER_WORKER_IMAGE: str(),
         MANAGER_WORKER_MAX_MEMORY: size({ default: undefined }),
         MANAGER_WORKER_NAME: str(),

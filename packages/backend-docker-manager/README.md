@@ -39,6 +39,7 @@ See the [example `.env`](./example.env) file. A default value of ⭐ indicates t
 | `MANAGER_SSL_CERT_FILE`           | SSL certificate file in the PEM format.                                                   | string    | undefined     |
 | `MANAGER_SSL_KEY_FILE`            | SSL key file in the PEM format.                                                           | string    | undefined     |
 | `MANAGER_USE_SSL`                 | Enables SSL, disabled by default.                                                         | boolean   | false         |
+| `MANAGER_WORKER_BOOT_TIMEOUT`     | Remove a new worker, and keep the old one, if it hasn't loaded after `n` milliseconds.     | number    | 900000        |
 | `MANAGER_WORKER_IMAGE`            | Commute.live backend Docker image.                                                        | string    | ⭐            |
 | `MANAGER_WORKER_MAX_MEMORY`       | Limit Docker container's max memory. E.g. `1048576k`, `1024m`, `1g`.                      | string    | undefined     |
 | `MANAGER_WORKER_NAME`             | Name of the Commute.live backend Docker container.                                        | string    | ⭐            |
