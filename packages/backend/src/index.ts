@@ -1,12 +1,14 @@
 import { join } from "node:path";
 import { clearInterval, setInterval } from "node:timers";
 import { type Id, TimedMap } from "@commutelive/common";
+import * as Sentry from "@sentry/node";
 import dotenv from "dotenv";
 import fetch from "node-fetch";
 import Graceful from "node-graceful";
 import { type Config, loadConfig } from "~/config";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";
-import { addFileLogging, getLogger } from "~/log";
+import { createThrottledReporter } from "~/errorReporting";
+import { addErrorReporting, addFileLogging, getLogger } from "~/log";
 import { startServer } from "~/server/";
 import type { DataSource, TripDescriptor, TripUpdate, VehiclePosition } from "~/types/";
 
@@ -78,6 +80,25 @@ async function getIdForTrip(
         process.exit(1);
     }
     addFileLogging(config.logFormat);
+    if (config.sentryDsn != null) {
+        Sentry.init({
+            dsn: config.sentryDsn,
+            release: config.commit,
+            // the process handlers above log these errors, which reports them, and keep the process
+            // running instead of exiting. Dedupe would drop hourly repeats of an ongoing failure
+            integrations: defaults => defaults.filter(i =>
+                !["Dedupe", "OnUncaughtException", "OnUnhandledRejection"].includes(i.name)),
+            // breadcrumbs would record request URLs, and Auckland's WebSocket URL holds its API key
+            beforeBreadcrumb: () => null,
+        });
+        Graceful.on("exit", () => Sentry.close(2000));
+        addErrorReporting(createThrottledReporter({
+            captureException: (err, extra) => Sentry.captureException(err, { extra }),
+            captureMessage: (message, extra) => Sentry.captureMessage(message, { level: "error", extra }),
+            now: Date.now,
+            minIntervalMs: 60 * 60 * 1000,
+        }));
+    }
 
     log.info("Initializing regions.");
     const { cacheDir } = config;

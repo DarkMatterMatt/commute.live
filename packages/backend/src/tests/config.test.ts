@@ -21,6 +21,7 @@ describe("loadConfig", () => {
             fetchUrlWhenLoaded: undefined,
             logFormat: "%DATE%.log",
             port: 9001,
+            sentryDsn: undefined,
             ssl: undefined,
         });
     });

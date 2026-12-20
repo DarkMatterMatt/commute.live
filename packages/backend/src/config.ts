@@ -14,6 +14,7 @@ export interface Config {
     fetchUrlWhenLoaded: string | undefined;
     logFormat: string;
     port: number;
+    sentryDsn: string | undefined;
     ssl: SslConfig | undefined;
 }
 
@@ -43,6 +44,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         FETCH_URL_WHEN_LOADED: str({ default: undefined }),
         LOG_FORMAT: str({ default: "%DATE%.log" }),
         PORT: port({ default: 9001 }),
+        SENTRY_DSN: str({ default: undefined }),
         SSL_CERT_FILE: file({ default: undefined }),
         SSL_KEY_FILE: file({ default: undefined }),
         USE_SSL: bool({ default: false }),
@@ -63,6 +65,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         fetchUrlWhenLoaded: raw.FETCH_URL_WHEN_LOADED,
         logFormat: raw.LOG_FORMAT,
         port: raw.PORT,
+        sentryDsn: raw.SENTRY_DSN || undefined,
         ssl: raw.USE_SSL ? getSslConfig(raw.SSL_CERT_FILE, raw.SSL_KEY_FILE) : undefined,
     };
 }
