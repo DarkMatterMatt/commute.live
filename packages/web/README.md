@@ -20,3 +20,6 @@ See the [example `.env`](./example.env) file. A default value of ⭐ indicates t
 | `POSTHOG_HOST`                | [PostHog](https://posthog.com/) API host, e.g. `https://us.i.posthog.com`. Analytics is off when unset. | string    | undefined     |
 | `POSTHOG_KEY`                 | PostHog project API key. Analytics is off when unset.                                                 | string    | undefined     |
 | `WEB_SENTRY_DSN`              | [Sentry](https://sentry.io/) DSN for reporting errors. Errors are not reported when unset.            | string    | undefined     |
+| `SENTRY_AUTH_TOKEN`           | Sentry auth token used by production builds to create the release and upload source maps. Skipped when unset. | string    | undefined     |
+| `SENTRY_ORG`                  | Sentry organization slug, needed with `SENTRY_AUTH_TOKEN`.                                            | string    | undefined     |
+| `SENTRY_PROJECT`              | Sentry project slug, needed with `SENTRY_AUTH_TOKEN`.                                                 | string    | undefined     |
