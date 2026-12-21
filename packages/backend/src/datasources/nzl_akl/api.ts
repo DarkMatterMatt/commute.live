@@ -1,4 +1,3 @@
-import fetch, { type Response } from "node-fetch";
 import { QueueingRateLimiter } from "~/helpers";
 
 export type QueryApi = (url: string) => Promise<Response>;

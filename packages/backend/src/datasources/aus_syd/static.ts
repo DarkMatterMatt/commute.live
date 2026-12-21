@@ -5,7 +5,6 @@ import { pipeline } from "node:stream/promises";
 import { type Id, type JSONSerializable, Preconditions, type StrOrNull } from "@commutelive/common";
 import Database from "better-sqlite3";
 import { closeDb, importGtfs, openDb } from "gtfs";
-import type { Response } from "node-fetch";
 import { SqlBatcher } from "~/helpers/";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
