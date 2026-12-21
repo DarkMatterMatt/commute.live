@@ -93,6 +93,7 @@
     "node": "^24"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
     "@commutelive/common": "^2.7.0",
     "@sentry/node": "^11.28.0",
     "better-sqlite3": "^12.0.0",
@@ -104,7 +105,6 @@
     "maxmind": "^5.0.1",
     "node-fetch": "3.3.2",
     "node-graceful": "^3.1.0",
-    "ts-proto": "^2.8.3",
     "uWebSockets.js": "github:uNetworking/uWebSockets.js#v20.56.0",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
@@ -127,6 +127,7 @@
     "globals": "^16.5.0",
     "rimraf": "^6.1.2",
     "ts-jest": "^29.4.6",
+    "ts-proto": "^2.8.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.49.0"
   }
