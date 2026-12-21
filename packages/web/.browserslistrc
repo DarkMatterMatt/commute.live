@@ -1,1 +1,9 @@
-defaults
+# The browsers the Google Maps JavaScript API supports, with about two years of versions for people
+# who haven't updated: https://developers.google.com/maps/documentation/javascript/browsersupport
+last 24 Chrome major versions
+last 24 Edge major versions
+last 24 Firefox major versions
+last 24 ChromeAndroid major versions
+last 24 Android major versions
+last 3 Safari major versions
+last 3 iOS major versions
