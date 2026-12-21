@@ -17,6 +17,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Sentry links the release to the commits since the previous release
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -67,6 +70,11 @@ jobs:
 
       - name: 🛠️ Build
         run: npx lerna run --scope=*/web build
+        env:
+          # Creates the Sentry release and uploads source maps; skipped when the token is unset
+          SENTRY_AUTH_TOKEN: ${{ secrets.WEB_SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.WEB_SENTRY_PROJECT }}
 
       - name: 🚀 Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0

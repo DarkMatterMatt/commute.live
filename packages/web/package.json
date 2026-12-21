@@ -106,6 +106,7 @@
     "@babel/preset-typescript": "^7.28.5",
     "@percy/cli": "^1.31.5",
     "@percy/puppeteer": "^2.0.2",
+    "@sentry/webpack-plugin": "^11.28.0",
     "@types/google.maps": "^3.58.1",
     "@typescript-eslint/eslint-plugin": "^8.49.0",
     "@typescript-eslint/parser": "^8.49.0",
