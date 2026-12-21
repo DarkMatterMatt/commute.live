@@ -1,4 +1,5 @@
 const path = require("path");
+const { sentryWebpackPlugin } = require("@sentry/webpack-plugin");
 const CnameWebpackPlugin = require("cname-webpack-plugin");
 const Dotenv = require("dotenv-webpack");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
@@ -14,6 +15,35 @@ if (!process.env.PWA_BASE_URL) {
     throw new Error("PWA_BASE_URL is not defined");
 }
 const { PWA_BASE_URL } = process.env;
+
+/**
+ * Creates the Sentry release for this build, marks it deployed and uploads hidden source maps,
+ * when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set. The source maps are never
+ * written to dist, so they aren't published.
+ */
+function sentryPlugins() {
+    if (!process.env.SENTRY_AUTH_TOKEN) {
+        return [];
+    }
+    return [
+        sentryWebpackPlugin({
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+            org: process.env.SENTRY_ORG,
+            project: process.env.SENTRY_PROJECT,
+            release: {
+                // must match the release errorReporting.ts reports
+                name: process.env.COMMIT_SHA || undefined,
+                // errorReporting.ts already sets the release on its client
+                inject: false,
+                setCommits: { auto: true, ignoreMissing: true },
+                deploy: { env: "production" },
+            },
+            // a Sentry outage shouldn't block a deploy
+            errorHandler: err => console.warn(err),
+            telemetry: false,
+        }),
+    ];
+}
 
 module.exports = {
     entry: {
@@ -111,6 +141,7 @@ module.exports = {
         new WebpackPwaManifest(require("./web_manifest")),
         new WorkboxPlugin.GenerateSW(),
         new CnameWebpackPlugin({ domain: new URL(PWA_BASE_URL).hostname }),
+        ...sentryPlugins(),
     ],
 };
 
