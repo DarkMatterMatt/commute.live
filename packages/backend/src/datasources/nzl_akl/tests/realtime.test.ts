@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Preconditions } from "@commutelive/common";
 import Database from "better-sqlite3";
-import { Response } from "node-fetch";
 import type { MultiPersistentWebSocketOpts } from "~/helpers";
 import { makeId } from "../id";
 import { RealtimeData } from "../realtime";
