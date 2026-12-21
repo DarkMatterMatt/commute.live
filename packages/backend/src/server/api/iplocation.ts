@@ -5,7 +5,6 @@ import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import { type IpLocationDataResult, type IpLocationResult, sleep } from "@commutelive/common";
 import maxmind, { type CityResponse, type Reader } from "maxmind";
-import fetch from "node-fetch";
 import { getLogger } from "~/log";
 import { GetRouteGenerator } from "./GetRoute";
 

@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { Preconditions } from "@commutelive/common";
-import { Response } from "node-fetch";
 import WebSocket from "ws";
 import type { Logger } from "~/log";
 import { OccupancyStatus, TripDescriptor$ScheduleRelationship, type TripUpdate, TripUpdate$StopTimeUpdate$ScheduleRelationship, type VehiclePosition } from "~/types";
@@ -156,7 +155,6 @@ describe("RealtimePoller.checkForRealtimeUpdate", () => {
         const [err] = loggedErrors;
         Preconditions.assert(err instanceof Error);
         expect(err.message).toBe(`Got an invalid response from ${REALTIME_API_URL}`);
-        Preconditions.assert(err.cause instanceof SyntaxError);
-        expect(err.cause.message).toBe("Unexpected end of JSON input");
+        expect(err.cause).toMatchObject({ name: "SyntaxError", message: "Unexpected end of JSON input" });
     });
 });

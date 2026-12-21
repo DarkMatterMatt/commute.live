@@ -3,7 +3,6 @@ import { clearInterval, setInterval } from "node:timers";
 import { type Id, TimedMap } from "@commutelive/common";
 import * as Sentry from "@sentry/node";
 import dotenv from "dotenv";
-import fetch from "node-fetch";
 import Graceful from "node-graceful";
 import { type Config, loadConfig } from "~/config";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";

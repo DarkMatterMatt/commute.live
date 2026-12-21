@@ -1,5 +1,4 @@
 import { Preconditions, sleep } from "@commutelive/common";
-import fetch from "node-fetch";
 import Graceful from "node-graceful";
 import { MultiPersistentWebSocket } from "~/helpers";
 import type { DataSource, SqlDatabase } from "~/types";

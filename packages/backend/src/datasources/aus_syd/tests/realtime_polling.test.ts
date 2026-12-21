@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import Database from "better-sqlite3";
-import { Response } from "node-fetch";
 import { CongestionLevel, TripDescriptor$ScheduleRelationship, type VehiclePosition, VehicleStopStatus } from "~/types";
 import type { QueryApi } from "../api";
 import { FeedMessage, VehiclePosition_OccupancyStatus } from "../gtfs-realtime.generated";

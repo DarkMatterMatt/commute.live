@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import Database from "better-sqlite3";
-import { Response } from "node-fetch";
 import { makeId } from "../id";
 import { RealtimeData } from "../realtime";
 import { lightrail_cbdandsoutheast } from "../sources/";
