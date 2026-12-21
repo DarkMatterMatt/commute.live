@@ -24,6 +24,9 @@ RUN node scripts/printDependencies.js package-lock.json dev \
     | grep -v "\w/node_modules" \
     | xargs rm -rf
 
+# npm only creates the workspace's own node_modules when a dependency can't be hoisted to the root.
+RUN mkdir -p packages/backend-docker-manager/node_modules
+
 ############################################################
 # Extract distribution image.
 ############################################################
