@@ -9,7 +9,7 @@ export class NetworkError extends Error {
     public readonly name = "NetworkError";
 }
 
-const fetchJson = async (...args: Parameters<typeof fetch>) => {
+const createFetchJson = (fetch: typeof globalThis.fetch) => async (...args: Parameters<typeof fetch>) => {
     // built first, so an invalid request isn't mistaken for a network failure
     const request = new Request(...args);
     let response: Response;
@@ -33,7 +33,11 @@ const fetchJson = async (...args: Parameters<typeof fetch>) => {
     }
 };
 
-const fetchJsonMemo = memo(fetchJson);
+export interface ApiOptions {
+    apiUrl: string;
+    wsUrl: string;
+    fetch: typeof globalThis.fetch;
+}
 
 class Api {
     private ws: WebSocket | null = null;
@@ -41,6 +45,12 @@ class Api {
     private apiUrl: string;
 
     private wsUrl: string;
+
+    private fetch: typeof globalThis.fetch;
+
+    private fetchJson: ReturnType<typeof createFetchJson>;
+
+    private fetchJsonMemo: ReturnType<typeof createFetchJson>;
 
     private wsSeq = 0;
 
@@ -56,13 +66,12 @@ class Api {
 
     private subscriptions: Id[] = [];
 
-    private constructor() {
-        if (!process.env.API_URL || !process.env.WS_URL) {
-            throw new Error("API_URL and WS_URL must be set");
-        }
-
-        this.apiUrl = process.env.API_URL;
-        this.wsUrl = process.env.WS_URL;
+    public constructor({ apiUrl, wsUrl, fetch }: ApiOptions) {
+        this.apiUrl = apiUrl;
+        this.wsUrl = wsUrl;
+        this.fetch = fetch;
+        this.fetchJson = createFetchJson(fetch);
+        this.fetchJsonMemo = memo(this.fetchJson);
 
         const [promiseWsConnect, resolveWhenWsConnect] = createPromise<void>();
         this.promiseWsConnect = promiseWsConnect;
@@ -71,14 +80,22 @@ class Api {
 
     public static getInstance(): Api {
         if (instance == null) {
-            instance = new Api();
+            if (!process.env.API_URL || !process.env.WS_URL) {
+                throw new Error("API_URL and WS_URL must be set");
+            }
+            instance = new Api({
+                apiUrl: process.env.API_URL,
+                wsUrl: process.env.WS_URL,
+                // wrapped because the browser's fetch throws when called as a method of Api
+                fetch: (input, init) => fetch(input, init),
+            });
         }
         return instance;
     }
 
     private async query<T>(path: string, params?: Record<string, string>, cache = true): Promise<T> {
         const queryStr = params == null ? "" : `?${new URLSearchParams(params)}`;
-        const response = await (cache ? fetchJsonMemo : fetchJson)(this.apiUrl + path + queryStr);
+        const response = await (cache ? this.fetchJsonMemo : this.fetchJson)(this.apiUrl + path + queryStr);
         if (response.status !== "success") {
             throw new Error(`Failed querying API: ${path}${queryStr}`);
         }
@@ -90,7 +107,7 @@ class Api {
      */
     public async isOnline(): Promise<boolean> {
         try {
-            const result = await fetch(`${this.apiUrl}generate204`);
+            const result = await this.fetch(`${this.apiUrl}generate204`);
             if (result.status === 204) {
                 return true;
             }
