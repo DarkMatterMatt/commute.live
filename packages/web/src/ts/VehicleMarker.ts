@@ -1,4 +1,4 @@
-import type { LiveVehicle, TimerId } from "@commutelive/common";
+import type { LatLng, LiveVehicle, TimerId } from "@commutelive/common";
 import { afterRepaint } from "./Helpers";
 import HtmlMarker from "./HtmlMarker";
 import Render from "./Render";
@@ -21,7 +21,7 @@ interface VehicleMarkerOptions {
 }
 
 interface UpdateLiveDataOpts {
-    position: google.maps.LatLng | google.maps.LatLngLiteral;
+    position: LatLng;
     lastUpdated: number;
     bearing: null | number;
 }
