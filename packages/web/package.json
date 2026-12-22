@@ -14,13 +14,13 @@
     "url": "https://github.com/DarkMatterMatt/commute.live/issues"
   },
   "scripts": {
-    "build": "webpack --env prod --mode production",
+    "build": "webpack-cli --env prod --mode production",
     "build:docker": "docker build -f Dockerfile -t commute.live-web ../../",
     "clean": "rimraf dist",
     "clean:docker": "docker rm commute.live-web || echo",
     "lint": "eslint src/ts/** --fix",
     "percy": "node test/snapshot.mjs dist",
-    "start": "webpack serve --env dev --mode development",
+    "start": "webpack-cli serve --env dev --mode development",
     "start:docker": "docker run --name commute.live-web -dp 8080:80 commute.live-web",
     "stop:docker": "docker kill --signal=SIGINT commute.live-web || echo",
     "typecheck": "tsc --noEmit"
@@ -140,7 +140,7 @@
     "ts-loader": "^9.5.4",
     "typescript": "^5.9.3",
     "webpack": "^5.103.0",
-    "webpack-cli": "^6.0.1",
+    "webpack-cli": "^7.3.3",
     "webpack-dev-server": "^6.4.1",
     "webpack-md5-hash": "0.0.6",
     "webpack-pwa-manifest": "^4.3.0",
