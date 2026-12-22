@@ -69,7 +69,8 @@ class Api {
     public constructor({ apiUrl, wsUrl, fetch }: ApiOptions) {
         this.apiUrl = apiUrl;
         this.wsUrl = wsUrl;
-        this.fetch = fetch;
+        // wrapped because the browser's fetch throws when called as a method of Api
+        this.fetch = (input, init) => fetch(input, init);
         this.fetchJson = createFetchJson(fetch);
         this.fetchJsonMemo = memo(this.fetchJson);
 
@@ -86,8 +87,7 @@ class Api {
             instance = new Api({
                 apiUrl: process.env.API_URL,
                 wsUrl: process.env.WS_URL,
-                // wrapped because the browser's fetch throws when called as a method of Api
-                fetch: (input, init) => fetch(input, init),
+                fetch,
             });
         }
         return instance;
