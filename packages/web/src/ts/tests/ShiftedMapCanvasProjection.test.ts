@@ -1,3 +1,4 @@
+import type { LatLng, Point } from "@commutelive/common";
 import { describe, expect, it } from "vitest";
 import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "../ShiftedMapCanvasProjection";
 
@@ -5,20 +6,8 @@ import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "../Shifted
  * Maps 1 degree to 10 pixels, with the origin at 0° latitude and longitude.
  */
 class FakeProjection implements MapCanvasProjection {
-    public fromContainerPixelToLatLng(pixel: google.maps.Point): google.maps.LatLng {
-        return new google.maps.LatLng(pixel.y / 10, pixel.x / 10);
-    }
-
-    public fromDivPixelToLatLng(pixel: google.maps.Point): google.maps.LatLng {
-        return new google.maps.LatLng(pixel.y / 10, pixel.x / 10);
-    }
-
-    public fromLatLngToContainerPixel(latLng: google.maps.LatLng): google.maps.Point {
-        return new google.maps.Point(latLng.lng() * 10, latLng.lat() * 10);
-    }
-
-    public fromLatLngToDivPixel(latLng: google.maps.LatLng): google.maps.Point {
-        return new google.maps.Point(latLng.lng() * 10, latLng.lat() * 10);
+    public fromLatLngToDivPixel(latLng: LatLng): Point {
+        return { x: latLng.lng * 10, y: latLng.lat * 10 };
     }
 }
 
@@ -26,17 +15,9 @@ describe("ShiftedMapCanvasProjection", () => {
     it("moves pixels from the projection by the offset", () => {
         const proj = new ShiftedMapCanvasProjection(new FakeProjection(), 100, 200);
 
-        const pixel = proj.fromLatLngToDivPixel(new google.maps.LatLng(30, 40));
+        const pixel = proj.fromLatLngToDivPixel({ lat: 30, lng: 40 });
 
-        expect(pixel).toEqual(new google.maps.Point(200, 200));
-    });
-
-    it("moves pixels back before converting them to coordinates", () => {
-        const proj = new ShiftedMapCanvasProjection(new FakeProjection(), 100, 200);
-
-        const latLng = proj.fromDivPixelToLatLng(new google.maps.Point(200, 200));
-
-        expect(latLng.toJSON()).toEqual({ lat: 30, lng: 40 });
+        expect(pixel).toEqual({ x: 200, y: 200 });
     });
 
     it("uses the new offset after an update", () => {
@@ -44,14 +25,14 @@ describe("ShiftedMapCanvasProjection", () => {
 
         proj.update(new FakeProjection(), 0, 0);
 
-        const pixel = proj.fromLatLngToContainerPixel(new google.maps.LatLng(30, 40));
-        expect(pixel).toEqual(new google.maps.Point(400, 300));
+        const pixel = proj.fromLatLngToDivPixel({ lat: 30, lng: 40 });
+        expect(pixel).toEqual({ x: 400, y: 300 });
     });
 
     it("is invalid until it has a projection", () => {
         const proj = new ShiftedMapCanvasProjection(null, 0, 0);
 
         expect(proj.isValid()).toBe(false);
-        expect(() => proj.fromLatLngToDivPixel(new google.maps.LatLng(0, 0))).toThrow();
+        expect(() => proj.fromLatLngToDivPixel({ lat: 0, lng: 0 })).toThrow();
     });
 });
