@@ -23,6 +23,7 @@
     "start": "webpack-cli serve --env dev --mode development",
     "start:docker": "docker run --name commute.live-web -dp 8080:80 commute.live-web",
     "stop:docker": "docker kill --signal=SIGINT commute.live-web || echo",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "nx": {
@@ -70,6 +71,12 @@
         "dependsOn": [
           "clean:docker",
           "build:docker"
+        ],
+        "outputs": []
+      },
+      "test": {
+        "dependsOn": [
+          "^build"
         ],
         "outputs": []
       },
@@ -126,18 +133,20 @@
     "express": "^5.2.1",
     "file-loader": "^6.2.0",
     "get-port": "^7.1.0",
+    "happy-dom": "^21.0.4",
     "html-webpack-plugin": "^5.6.5",
     "mini-css-extract-plugin": "^2.9.4",
     "normalize.css": "^8.0.1",
     "postcss-loader": "^8.2.0",
     "puppeteer": "^26.3.0",
     "rimraf": "^6.1.2",
-    "sass": "^2.2.0",
+    "sass": "^1.109.0",
     "sass-loader": "^17.2.0",
     "sharp": "^0.35.6",
     "string-replace-loader": "^3.3.0",
     "ts-loader": "^9.5.4",
     "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
     "webpack": "^5.103.0",
     "webpack-cli": "^7.3.3",
     "webpack-dev-server": "^6.4.1",
