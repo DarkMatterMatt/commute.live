@@ -1,6 +1,7 @@
 // Fixtures were captured from https://api.commute.live/v3/ on 2026-12-22.
 import { describe, expect, it } from "vitest";
 import Api, { NetworkError } from "../Api";
+import { FakeWebSocket } from "./fakes/webSocket";
 import { listErrorResponse, regionsResponse, routesResponse, toId } from "./fixtures/api";
 
 /**
@@ -18,7 +19,12 @@ function fakeFetch(body: string, status = 200) {
 const route70 = toId("NZL_AKL|70");
 
 function createApi(fetch: typeof globalThis.fetch): Api {
-    return new Api({ apiUrl: "https://api.example.com/", wsUrl: "wss://api.example.com/", fetch });
+    return new Api({
+        apiUrl: "https://api.example.com/",
+        wsUrl: "wss://api.example.com/",
+        fetch,
+        createWebSocket: url => new FakeWebSocket(url),
+    });
 }
 
 describe("Api", () => {

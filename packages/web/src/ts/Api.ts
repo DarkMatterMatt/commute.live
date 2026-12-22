@@ -37,6 +37,7 @@ export interface ApiOptions {
     apiUrl: string;
     wsUrl: string;
     fetch: typeof globalThis.fetch;
+    createWebSocket: (url: string) => WebSocket;
 }
 
 class Api {
@@ -52,6 +53,8 @@ class Api {
 
     private fetchJsonMemo: ReturnType<typeof createFetchJson>;
 
+    private createWebSocket: (url: string) => WebSocket;
+
     private wsSeq = 0;
 
     private webSocketConnectedPreviously = false;
@@ -66,13 +69,14 @@ class Api {
 
     private subscriptions: Id[] = [];
 
-    public constructor({ apiUrl, wsUrl, fetch }: ApiOptions) {
+    public constructor({ apiUrl, wsUrl, fetch, createWebSocket }: ApiOptions) {
         this.apiUrl = apiUrl;
         this.wsUrl = wsUrl;
         // wrapped because the browser's fetch throws when called as a method of Api
         this.fetch = (input, init) => fetch(input, init);
         this.fetchJson = createFetchJson(fetch);
         this.fetchJsonMemo = memo(this.fetchJson);
+        this.createWebSocket = createWebSocket;
 
         const [promiseWsConnect, resolveWhenWsConnect] = createPromise<void>();
         this.promiseWsConnect = promiseWsConnect;
@@ -88,6 +92,7 @@ class Api {
                 apiUrl: process.env.API_URL,
                 wsUrl: process.env.WS_URL,
                 fetch,
+                createWebSocket: url => new WebSocket(url),
             });
         }
         return instance;
@@ -221,7 +226,7 @@ class Api {
     }
 
     public wsConnect(): Promise<void> {
-        const ws = this.ws = new WebSocket(this.wsUrl);
+        const ws = this.ws = this.createWebSocket(this.wsUrl);
         let wsHeartbeatInterval: TimerId;
 
         ws.addEventListener("open", ev => {
