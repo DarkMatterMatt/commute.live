@@ -1,18 +1,18 @@
-import { fromLatLngLiteral } from "./Helpers";
+import { type LatLng, Point, type Size } from "./geometry";
 
 export interface HtmlMarkerOptions {
-    anchorPoint?: google.maps.Point;
+    anchorPoint?: Point;
     elem: HTMLElement;
     id: string;
     opacity?: number;
-    position?: google.maps.LatLng | google.maps.LatLngLiteral;
-    size?: google.maps.Size;
+    position?: LatLng;
+    size?: Size;
     smoothMovementDuration?: number;
     smoothMovementEasing?: string;
 }
 
 export default class HtmlMarker {
-    private anchorPoint = new google.maps.Point(0, 0);
+    private anchorPoint = new Point({ x: 0, y: 0 });
 
     private elem!: HTMLElement;
 
@@ -22,18 +22,18 @@ export default class HtmlMarker {
 
     private opacity = 1;
 
-    private position: google.maps.LatLng | null = null;
+    private position: LatLng | null = null;
 
     /**
      * Returns a projection from coordinates to pixel space, if one is available.
      * Initially, no projection is available and this marker will not be drawn on screen.
      */
-    private fromLatLngToDivPixelProvider: () => ((latLng: google.maps.LatLng) => google.maps.Point) | null = () => null;
+    private fromLatLngToDivPixelProvider: () => ((latLng: LatLng) => Point) | null = () => null;
 
     // container element so we don't modify the user's transitions
     private root = document.createElement("div");
 
-    private size: google.maps.Size | null = null;
+    private size: Size | null = null;
 
     private smoothMovementDuration = 1000;
 
@@ -96,7 +96,7 @@ export default class HtmlMarker {
         this.root.style.top = `${coords.y - this.anchorPoint.y}px`;
     }
 
-    public getAnchorPoint(): google.maps.Point {
+    public getAnchorPoint(): Point {
         return this.anchorPoint;
     }
 
@@ -112,7 +112,7 @@ export default class HtmlMarker {
         return this.opacity;
     }
 
-    public getPosition(): google.maps.LatLng | null {
+    public getPosition(): LatLng | null {
         return this.position;
     }
 
@@ -120,7 +120,7 @@ export default class HtmlMarker {
         return this.root;
     }
 
-    public getSize(): google.maps.Size | null {
+    public getSize(): Size | null {
         return this.size;
     }
 
@@ -136,7 +136,7 @@ export default class HtmlMarker {
         return this.isAdded_;
     }
 
-    public setAnchorPoint(anchorPoint: google.maps.Point | null): void {
+    public setAnchorPoint(anchorPoint: Point | null): void {
         if (anchorPoint != null && !anchorPoint.equals(this.anchorPoint)) {
             this.anchorPoint = anchorPoint;
             this.draw();
@@ -161,13 +161,10 @@ export default class HtmlMarker {
         }
     }
 
-    public setPosition(position: google.maps.LatLng | google.maps.LatLngLiteral | null): void {
-        if (position != null) {
-            const pos = fromLatLngLiteral(position);
-            if (this.position == null || !pos.equals(this.position)) {
-                this.position = pos;
-                this.draw();
-            }
+    public setPosition(position: LatLng | null): void {
+        if (position != null && (this.position == null || !position.equals(this.position))) {
+            this.position = position;
+            this.draw();
         }
     }
 
@@ -175,7 +172,7 @@ export default class HtmlMarker {
         this.fromLatLngToDivPixelProvider = provider;
     }
 
-    public setSize(size: google.maps.Size | null): void {
+    public setSize(size: Size | null): void {
         if (size != null && (this.size == null || !size.equals(this.size))) {
             this.size = size;
             this.draw();

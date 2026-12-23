@@ -262,7 +262,7 @@ class Render {
         };
     }
 
-    private static createTransitIcon(options: TransitIconOptions): google.maps.Icon {
+    private static createTransitIconUrl(options: TransitIconOptions): string {
         /* eslint-disable max-len */
         const defaults = {
             opacity: 1,
@@ -307,10 +307,7 @@ class Render {
                 throw new UnreachableError(simpleType);
         }
 
-        return {
-            url: `data:image/svg+xml;utf8,${svg.replace(/\s+/g, " ").replace(/#/g, "%23")}`,
-            anchor: new google.maps.Point(12, 12),
-        };
+        return `data:image/svg+xml;utf8,${svg.replace(/\s+/g, " ").replace(/#/g, "%23")}`;
     }
 
     public static createMarkerSvg(opts: MarkerIconOptions): HTMLDivElement {
@@ -373,11 +370,11 @@ class Render {
         onColorChange: (id: Id, color: string) => void,
         onRemove: (id: Id, $activeRoute: HTMLDivElement) => void,
     ): HTMLDivElement {
-        const icon = Render.createTransitIcon({
+        const iconUrl = Render.createTransitIconUrl({
             type: routeData.type,
             fill: Render.shouldUseLightText(color) ? "#FFF" : "#000",
         });
-        const $pickr = <img class="pickr btn" src={icon.url} alt="Change colour" />;
+        const $pickr = <img class="pickr btn" src={iconUrl} alt="Change colour" />;
         const $remove = (
             <svg class="remove btn" viewBox="0 0 24 24">
                 <path fill="none" d="M0 0h24v24H0V0z" />
@@ -421,10 +418,10 @@ class Render {
 
             const newColorStr = newColor.toHEXA().toString();
             $parent.style.setProperty("--color", newColorStr);
-            $pickr.src = Render.createTransitIcon({
+            $pickr.src = Render.createTransitIconUrl({
                 type: routeData.type,
                 fill: Render.shouldUseLightText(newColorStr) ? "#FFF" : "#000",
-            }).url;
+            });
             onColorChange(routeData.id, newColorStr);
         });
 
@@ -465,14 +462,14 @@ class Render {
                 throw new UnreachableError(simpleType);
         }
 
-        const icon = Render.createTransitIcon({
+        const iconUrl = Render.createTransitIconUrl({
             type: routeData.type,
             fill,
         });
 
         const $parent = (
             <div class="route btn row">
-                <img src={icon.url} alt={routeData.type} />
+                <img src={iconUrl} alt={routeData.type} />
                 <div class="col">
                     <span class="short name">{routeData.shortName}</span>
                     <span class="long name">{routeData.longName}</span>

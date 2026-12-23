@@ -1,11 +1,12 @@
 import { Preconditions } from "@commutelive/common";
+import { LatLng } from "./geometry";
 import type HtmlMarker from "./HtmlMarker";
 import { CheckedMapCanvasProjection, type MapCanvasProjection, ShiftedMapCanvasProjection  } from "./ShiftedMapCanvasProjection";
 
 class HtmlMarkerView extends google.maps.OverlayView {
     private root = document.createElement("div");
 
-    private referencePoint: google.maps.LatLng;
+    private referencePoint: LatLng;
 
     // tracked by object, as routes can each show a marker for the same vehicle
     private markers = new Set<HtmlMarker>();
@@ -20,7 +21,7 @@ class HtmlMarkerView extends google.maps.OverlayView {
 
     constructor(map: google.maps.Map) {
         super();
-        this.referencePoint = Preconditions.checkExists(map.getCenter());
+        this.referencePoint = new LatLng(Preconditions.checkExists(map.getCenter()).toJSON());
         this.setMap(map);
     }
 
