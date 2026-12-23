@@ -1,4 +1,5 @@
-import { type LatLng, Preconditions } from "@commutelive/common";
+import { Preconditions } from "@commutelive/common";
+import { LatLng } from "./geometry";
 import type HtmlMarker from "./HtmlMarker";
 import { CheckedMapCanvasProjection, type MapCanvasProjection, ShiftedMapCanvasProjection  } from "./ShiftedMapCanvasProjection";
 
@@ -20,7 +21,7 @@ class HtmlMarkerView extends google.maps.OverlayView {
 
     constructor(map: google.maps.Map) {
         super();
-        this.referencePoint = Preconditions.checkExists(map.getCenter()).toJSON();
+        this.referencePoint = new LatLng(Preconditions.checkExists(map.getCenter()).toJSON());
         this.setMap(map);
     }
 

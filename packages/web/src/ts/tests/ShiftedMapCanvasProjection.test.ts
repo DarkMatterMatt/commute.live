@@ -1,5 +1,5 @@
-import type { LatLng, Point } from "@commutelive/common";
 import { describe, expect, it } from "vitest";
+import { LatLng, Point } from "../geometry";
 import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "../ShiftedMapCanvasProjection";
 
 /**
@@ -7,7 +7,7 @@ import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "../Shifted
  */
 class FakeProjection implements MapCanvasProjection {
     public fromLatLngToDivPixel(latLng: LatLng): Point {
-        return { x: latLng.lng * 10, y: latLng.lat * 10 };
+        return new Point({ x: latLng.lng * 10, y: latLng.lat * 10 });
     }
 }
 
@@ -15,9 +15,9 @@ describe("ShiftedMapCanvasProjection", () => {
     it("moves pixels from the projection by the offset", () => {
         const proj = new ShiftedMapCanvasProjection(new FakeProjection(), 100, 200);
 
-        const pixel = proj.fromLatLngToDivPixel({ lat: 30, lng: 40 });
+        const pixel = proj.fromLatLngToDivPixel(new LatLng({ lat: 30, lng: 40 }));
 
-        expect(pixel).toEqual({ x: 200, y: 200 });
+        expect(pixel).toEqual(new Point({ x: 200, y: 200 }));
     });
 
     it("uses the new offset after an update", () => {
@@ -25,14 +25,14 @@ describe("ShiftedMapCanvasProjection", () => {
 
         proj.update(new FakeProjection(), 0, 0);
 
-        const pixel = proj.fromLatLngToDivPixel({ lat: 30, lng: 40 });
-        expect(pixel).toEqual({ x: 400, y: 300 });
+        const pixel = proj.fromLatLngToDivPixel(new LatLng({ lat: 30, lng: 40 }));
+        expect(pixel).toEqual(new Point({ x: 400, y: 300 }));
     });
 
     it("is invalid until it has a projection", () => {
         const proj = new ShiftedMapCanvasProjection(null, 0, 0);
 
         expect(proj.isValid()).toBe(false);
-        expect(() => proj.fromLatLngToDivPixel({ lat: 0, lng: 0 })).toThrow();
+        expect(() => proj.fromLatLngToDivPixel(new LatLng({ lat: 0, lng: 0 }))).toThrow();
     });
 });
