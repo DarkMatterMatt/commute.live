@@ -1,9 +1,4 @@
-import type { LatLng, Point } from "@commutelive/common";
-
-export interface Size {
-    width: number;
-    height: number;
-}
+import { type LatLng, Point, type Size } from "./geometry";
 
 export interface HtmlMarkerOptions {
     anchorPoint?: Point;
@@ -17,7 +12,7 @@ export interface HtmlMarkerOptions {
 }
 
 export default class HtmlMarker {
-    private anchorPoint: Point = { x: 0, y: 0 };
+    private anchorPoint = new Point({ x: 0, y: 0 });
 
     private elem!: HTMLElement;
 
@@ -142,7 +137,7 @@ export default class HtmlMarker {
     }
 
     public setAnchorPoint(anchorPoint: Point | null): void {
-        if (anchorPoint != null && (anchorPoint.x !== this.anchorPoint.x || anchorPoint.y !== this.anchorPoint.y)) {
+        if (anchorPoint != null && !anchorPoint.equals(this.anchorPoint)) {
             this.anchorPoint = anchorPoint;
             this.draw();
         }
@@ -167,10 +162,7 @@ export default class HtmlMarker {
     }
 
     public setPosition(position: LatLng | null): void {
-        if (
-            position != null
-            && (this.position == null || position.lat !== this.position.lat || position.lng !== this.position.lng)
-        ) {
+        if (position != null && (this.position == null || !position.equals(this.position))) {
             this.position = position;
             this.draw();
         }
@@ -181,10 +173,7 @@ export default class HtmlMarker {
     }
 
     public setSize(size: Size | null): void {
-        if (
-            size != null
-            && (this.size == null || size.width !== this.size.width || size.height !== this.size.height)
-        ) {
+        if (size != null && (this.size == null || !size.equals(this.size))) {
             this.size = size;
             this.draw();
         }

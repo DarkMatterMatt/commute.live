@@ -1,4 +1,5 @@
-import { type LatLng, type Point, Preconditions } from "@commutelive/common";
+import { Preconditions } from "@commutelive/common";
+import { type LatLng, Point } from "./geometry";
 
 export interface MapCanvasProjection {
     fromLatLngToDivPixel(latLng: LatLng): Point
@@ -10,7 +11,7 @@ export class CheckedMapCanvasProjection implements MapCanvasProjection {
     ) {}
 
     public readonly fromLatLngToDivPixel = (latLng: LatLng): Point =>
-        Preconditions.checkExists(this.proj.fromLatLngToDivPixel(latLng));
+        new Point(Preconditions.checkExists(this.proj.fromLatLngToDivPixel(latLng)));
 
     public readonly getWorldWidth = (): number =>
         Preconditions.checkExists(this.proj.getWorldWidth());
@@ -33,6 +34,6 @@ export class ShiftedMapCanvasProjection implements MapCanvasProjection {
 
     public readonly fromLatLngToDivPixel = (latLng: LatLng): Point => {
         const pixel = Preconditions.checkExists(this.proj).fromLatLngToDivPixel(latLng);
-        return { x: pixel.x - this.left, y: pixel.y - this.top };
+        return new Point({ x: pixel.x - this.left, y: pixel.y - this.top });
     };
 }
