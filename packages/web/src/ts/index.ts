@@ -5,7 +5,7 @@ import "./errorReporting";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
 import type { Analytics } from "./Analytics";
-import { api, NetworkError } from "./Api";
+import Api, { NetworkError } from "./Api";
 import { ConsoleAnalytics } from "./ConsoleAnalytics";
 import { largeScreen } from "./Helpers";
 import HtmlMarkerView from "./HtmlMarkerView";
@@ -29,7 +29,12 @@ const analytics: Analytics = posthogKey && posthogHost
     })
     : new ConsoleAnalytics();
 
-const state = new State({ analytics });
+if (!process.env.API_URL || !process.env.WS_URL) {
+    throw new Error("API_URL and WS_URL must be set");
+}
+const api = new Api({ apiUrl: process.env.API_URL, wsUrl: process.env.WS_URL, fetch });
+
+const state = new State({ analytics, api });
 
 /*
  * DOM Element References
@@ -193,7 +198,7 @@ function onGeolocationError(err: GeolocationPositionError) {
      * Pre-init
      */
 
-    await settings.init();
+    await settings.init(api);
 
     const { map: { center, zoom } } = await state.load();
 
@@ -221,7 +226,7 @@ function onGeolocationError(err: GeolocationPositionError) {
     const markerView = new HtmlMarkerView(map);
     state.setMarkerView(markerView);
 
-    const search = new Search(state, $searchInput, $dropdownFilter);
+    const search = new Search(state, api, $searchInput, $dropdownFilter);
 
     /*
      * Add settings event listeners
