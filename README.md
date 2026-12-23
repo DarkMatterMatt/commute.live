@@ -31,7 +31,7 @@ The backend generates TypeScript from its `.proto` files, so you need `protoc` o
 
 - Put tests in a `tests/` folder beside the code, named `*.test.ts`, with fixtures in `tests/fixtures/`.
 - Pass dependencies in instead of mocking modules. Classes take their clock (`now`), API client (`queryApi`), connection factory, database getter and `sleep` as constructor options, and each region's `index.ts` passes the real ones. Don't use `jest.mock` or `jest.unstable_mockModule`. Backend tests run as native ES modules, so import `jest` from `@jest/globals`.
-- Web tests run in Vitest with happy-dom, so import `describe`, `it`, `expect` and `vi` from `vitest`, and don't use `vi.mock`. Tests have no `google` global, so code under test uses plain `LatLng` and `Point` objects from `@commutelive/common`, not Google Maps classes.
+- Web tests run in Vitest with happy-dom, so import `describe`, `it`, `expect` and `vi` from `vitest`, and don't use `vi.mock`. Tests have no `google` global, so code under test uses the `LatLng`, `Point` and `Size` classes in `geometry.ts`, not Google Maps classes.
 - Use real data for fixtures: a response captured from the upstream API, trimmed to what the test needs, with the rows you keep unchanged. Say in a comment where it came from and when.
 - Fakes never throw. Return an inert value instead, such as an empty array or a 404 response.
 - Give fakes the right types instead of casting, and build test data one level per `const`, innermost first.
