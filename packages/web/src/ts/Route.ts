@@ -1,5 +1,5 @@
 import { binarySearch, defaultProjection, getClosestLatLngOnPolyline, type Id, type LatLng, type LatLngPoint, type LiveVehicle, type StrOrNull } from "@commutelive/common";
-import { api } from "./Api";
+import type Api from "./Api";
 import type HtmlMarkerView from "./HtmlMarkerView";
 import type { MarkerType } from "./types";
 import VehicleMarker from "./VehicleMarker";
@@ -23,6 +23,7 @@ interface RouteOptions {
     animateMarkerPosition: boolean;
     showTransitRoutes: boolean;
     snapToRoute: boolean;
+    api: Api;
 }
 
 interface ShapePoint extends LatLngPoint {
@@ -59,6 +60,8 @@ class Route {
     private snapPolylines: [ShapePoint[] | null, ShapePoint[] | null] | null = null;
 
     private snapToRoute: boolean;
+
+    private readonly api: Api;
 
     private readonly vehicleMarkers = new Map<string, VehicleMarker>();
 
@@ -121,6 +124,7 @@ class Route {
         this.animateMarkerPosition = o.animateMarkerPosition;
         this.showTransitRoutes = o.showTransitRoutes;
         this.snapToRoute = o.snapToRoute;
+        this.api = o.api;
     }
 
     private snapPositionAndBearing(
@@ -290,8 +294,8 @@ class Route {
     }
 
     public async loadVehicles(): Promise<void> {
-        api.subscribe(this.id);
-        const { vehicles } = await api.queryRoute(this.id, ["vehicles"]);
+        this.api.subscribe(this.id);
+        const { vehicles } = await this.api.queryRoute(this.id, ["vehicles"]);
         if (vehicles == null) {
             throw new Error(`No vehicles found for route ${this.id}`);
         }
@@ -304,7 +308,7 @@ class Route {
         }
 
         if (this.snapPolylines == null) {
-            const { polylines } = await api.queryRoute(this.id, ["polylines"]);
+            const { polylines } = await this.api.queryRoute(this.id, ["polylines"]);
             if (polylines == null) {
                 throw new Error(`No polylines found for route ${this.shortName}`);
             }
@@ -364,7 +368,7 @@ class Route {
             return;
         }
         this.active = false;
-        api.unsubscribe(this.id);
+        this.api.unsubscribe(this.id);
 
         this.polylines?.forEach(p => p?.setMap(null));
         this.polylines = null;
