@@ -1,4 +1,5 @@
-import type { LiveVehicle, TimerId } from "@commutelive/common";
+import type { LatLng as LatLngLiteral, LiveVehicle, TimerId } from "@commutelive/common";
+import { LatLng } from "./geometry";
 import { afterRepaint } from "./Helpers";
 import HtmlMarker from "./HtmlMarker";
 import Render from "./Render";
@@ -21,7 +22,7 @@ interface VehicleMarkerOptions {
 }
 
 interface UpdateLiveDataOpts {
-    position: google.maps.LatLng | google.maps.LatLngLiteral;
+    position: LatLngLiteral;
     lastUpdated: number;
     bearing: null | number;
 }
@@ -132,7 +133,7 @@ class VehicleMarker extends HtmlMarker {
         this.removeOpacityTransition();
         afterRepaint(() => this.startOpacityTransition());
 
-        this.setPosition(data.position);
+        this.setPosition(new LatLng(data.position));
     }
 }
 
