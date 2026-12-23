@@ -1,7 +1,7 @@
 import { defaultProjection, type Id, type LatLng, type LiveVehicle, type PartialRegionDataResult, type Path, type PathValue, Preconditions, type RegionDataResult } from "@commutelive/common";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import type { Analytics } from "./Analytics";
-import { api } from "./Api";
+import type Api from "./Api";
 import { isEmptyObject, localStorageEnabled } from "./Helpers";
 import type HtmlMarkerView from "./HtmlMarkerView";
 import Render, { render } from "./Render";
@@ -26,6 +26,7 @@ interface ParsedState {
 
 interface StateOpts {
     analytics: Analytics;
+    api: Api;
 }
 
 class State {
@@ -160,11 +161,11 @@ class State {
         }
 
         const activeAndColorMap = new Map(routes.map(([id, active, color]) => [id, [active, color] as const]));
-        const foundRoutes = await api.queryRoutes(
+        const foundRoutes = await this.opts.api.queryRoutes(
             routes.map(r => r[0]),
             ["region", "id", "shortName", "longNames", "type"],
         );
-        const regions = await api.queryRegions(foundRoutes.map(r => r.region));
+        const regions = await this.opts.api.queryRegions(foundRoutes.map(r => r.region));
         const regionsMap = new Map(regions.map(r => [r.code, r]));
 
         await Promise.all(foundRoutes.map(async ({ region: regionCode, id, shortName, longNames, type }) => {
@@ -197,6 +198,7 @@ class State {
                 markerView,
                 markerType,
                 snapToRoute,
+                api: this.opts.api,
             });
             this.routes.set(id, route);
 
@@ -217,8 +219,8 @@ class State {
     private async getFirstVisitState(): Promise<ParsedState> {
         // guesstimate where the user is based on their IP address
         const [userLocation, regions] = await Promise.all([
-            api.queryIpLocation(),
-            api.queryRegions(),
+            this.opts.api.queryIpLocation(),
+            this.opts.api.queryRegions(),
         ]);
 
         // find the closest region to the user, defaulting to NZ if unknown
@@ -341,7 +343,7 @@ class State {
     public async activateRoute({ region: regionCode, id, shortName, longName, type }: SearchRoute): Promise<void> {
         const map = Preconditions.checkExists(this.map);
         const markerView = Preconditions.checkExists(this.markerView);
-        const region = await api.queryRegion(regionCode);
+        const region = await this.opts.api.queryRegion(regionCode);
 
         let route = this.routes.get(id);
         let showPickr = false;
@@ -363,6 +365,7 @@ class State {
                 markerView,
                 markerType,
                 snapToRoute,
+                api: this.opts.api,
             });
             this.routes.set(id, route);
         }
@@ -403,7 +406,7 @@ class State {
     }
 
     public async getClosestRegion(pos: LatLng): Promise<RegionDataResult> {
-        const regions = await api.queryRegions();
+        const regions = await this.opts.api.queryRegions();
         if (regions.length === 0) {
             throw new Error("No regions loaded");
         }

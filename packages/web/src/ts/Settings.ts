@@ -1,5 +1,5 @@
 import type { RegionCode } from "@commutelive/common";
-import { api } from "./Api";
+import type Api from "./Api";
 import { BooleanSetting, StringSetting } from "./Setting";
 import type { MarkerType } from "./types";
 
@@ -49,7 +49,7 @@ export class Settings {
         return instance;
     }
 
-    public async init() {
+    public async init(api: Api) {
         // load regions from API
         const regions = await api.queryRegions();
         for (const region of regions) {

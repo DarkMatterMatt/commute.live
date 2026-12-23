@@ -1,7 +1,5 @@
 import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRouteResult, type ListRoutesResult, memo, type PartialRegionsDataResult, type PartialRouteDataResult, type PartialRoutesDataResult, type RegionCode, type RegionDataResult, type RegionsDataResult, type RouteDataResult, type TimerId } from "@commutelive/common";
 
-let instance: Api | null = null;
-
 /**
  * The response didn't fully arrive, for example because the device went offline.
  */
@@ -35,6 +33,11 @@ const fetchJson = async (...args: Parameters<typeof fetch>) => {
 
 const fetchJsonMemo = memo(fetchJson);
 
+export interface ApiOptions {
+    apiUrl: string;
+    wsUrl: string;
+}
+
 class Api {
     private ws: WebSocket | null = null;
 
@@ -56,24 +59,13 @@ class Api {
 
     private subscriptions: Id[] = [];
 
-    private constructor() {
-        if (!process.env.API_URL || !process.env.WS_URL) {
-            throw new Error("API_URL and WS_URL must be set");
-        }
-
-        this.apiUrl = process.env.API_URL;
-        this.wsUrl = process.env.WS_URL;
+    public constructor({ apiUrl, wsUrl }: ApiOptions) {
+        this.apiUrl = apiUrl;
+        this.wsUrl = wsUrl;
 
         const [promiseWsConnect, resolveWhenWsConnect] = createPromise<void>();
         this.promiseWsConnect = promiseWsConnect;
         this.resolveWhenWsConnect = resolveWhenWsConnect;
-    }
-
-    public static getInstance(): Api {
-        if (instance == null) {
-            instance = new Api();
-        }
-        return instance;
     }
 
     private async query<T>(path: string, params?: Record<string, string>, cache = true): Promise<T> {
@@ -275,5 +267,3 @@ class Api {
 }
 
 export default Api;
-
-export const api = Api.getInstance();

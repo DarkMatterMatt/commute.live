@@ -1,5 +1,5 @@
 import { createPromise, type RegionCode } from "@commutelive/common";
-import { api } from "./Api";
+import type Api from "./Api";
 import { render } from "./Render";
 import Route from "./Route";
 import { settings } from "./Settings";
@@ -8,6 +8,8 @@ import type { SearchRoute } from "./types";
 
 class Search {
     private state: State;
+
+    private readonly api: Api;
 
     private $search: HTMLInputElement;
 
@@ -19,8 +21,9 @@ class Search {
 
     private routesCache: null | Promise<SearchRoute[]> = null;
 
-    public constructor(state: State, $search: HTMLInputElement, $dropdown: HTMLElement) {
+    public constructor(state: State, api: Api, $search: HTMLInputElement, $dropdown: HTMLElement) {
         this.state = state;
+        this.api = api;
         this.$search = $search;
         this.$dropdown = $dropdown;
 
@@ -80,11 +83,11 @@ class Search {
         this.routesCache = promise;
         this.loadedRegion = regionCode;
 
-        const region = await api.queryRegion(regionCode);
+        const region = await this.api.queryRegion(regionCode);
         this.$search.placeholder = `Searching routes in ${region.region}`;
 
         const REGEX_WORD = /[a-z]+/g;
-        const routes = (await api.listRoutes(regionCode)).map(r => {
+        const routes = (await this.api.listRoutes(regionCode)).map(r => {
             const longName = Route.getLongName(r.longNames);
             const shortNameLower = r.shortName.toLowerCase();
             const longNameLower = longName.toLowerCase();
