@@ -1,7 +1,5 @@
 import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRouteResult, type ListRoutesResult, memo, type PartialRegionsDataResult, type PartialRouteDataResult, type PartialRoutesDataResult, type RegionCode, type RegionDataResult, type RegionsDataResult, type RouteDataResult, type TimerId } from "@commutelive/common";
 
-let instance: Api | null = null;
-
 /**
  * The response didn't fully arrive, for example because the device went offline.
  */
@@ -81,21 +79,6 @@ class Api {
         const [promiseWsConnect, resolveWhenWsConnect] = createPromise<void>();
         this.promiseWsConnect = promiseWsConnect;
         this.resolveWhenWsConnect = resolveWhenWsConnect;
-    }
-
-    public static getInstance(): Api {
-        if (instance == null) {
-            if (!process.env.API_URL || !process.env.WS_URL) {
-                throw new Error("API_URL and WS_URL must be set");
-            }
-            instance = new Api({
-                apiUrl: process.env.API_URL,
-                wsUrl: process.env.WS_URL,
-                fetch,
-                createWebSocket: url => new WebSocket(url),
-            });
-        }
-        return instance;
     }
 
     private async query<T>(path: string, params?: Record<string, string>, cache = true): Promise<T> {
@@ -297,5 +280,3 @@ class Api {
 }
 
 export default Api;
-
-export const api = Api.getInstance();
