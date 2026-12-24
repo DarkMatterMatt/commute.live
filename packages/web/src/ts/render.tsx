@@ -1,22 +1,12 @@
 import "@simonwep/pickr/dist/themes/monolith.min.css";
 import { type Id, type LiveVehicle, type PartialRegionDataResult, type RegionCode, UnreachableError } from "@commutelive/common";
 import Pickr from "@simonwep/pickr";
-import convert from "color-convert";
-import type { hex } from "color-convert/route";
+import { shouldUseLightText, SUGGESTED_COLORS } from "./colours";
 import { largeScreen } from "./helpers";
 import React from "./jsx_elem";
 import type { MarkerType, SearchRoute } from "./types";
 
 const MAX_FILTER_RESULTS = 20;
-const SUGGESTED_COLORS = [
-    "#E94537",
-    "#E67C13",
-    "#CECE1D",
-    "#1DCE1D",
-    "#5555FF",
-    "#9400D3",
-    "#D30094",
-];
 
 export interface MarkerIconOptions {
     type: MarkerType;
@@ -176,20 +166,6 @@ class Render {
         this.locationAccuracy.setMap(map);
     }
 
-    /**
-     * Choose to use light/dark text based on the background color
-     * @see https://stackoverflow.com/a/3943023/6595777
-     */
-    private static shouldUseLightText(backgroundHexStr: string): boolean {
-        const [red, green, blue] = (convert.hex as hex).rgb(backgroundHexStr);
-        return (red * 0.299) + (green * 0.587) + (blue * 0.114) <= 186;
-    }
-
-    public static getNewColor(existingColors: string[]): string {
-        // return the first SUGGESTED_COLOR that hasn't already been used
-        return SUGGESTED_COLORS.find(c => !existingColors.includes(c)) || SUGGESTED_COLORS[0];
-    }
-
     private static toSimpleType(transitType: number): 2 | 3 | 4 {
         // see https://developers.google.com/transit/gtfs/reference/extended-route-types
         if (transitType === 0) {
@@ -344,7 +320,7 @@ class Render {
                     default:
                         throw new UnreachableError(simpleType);
                 }
-                const secondaryColor = Render.shouldUseLightText(opts.color) ? "#FFF" : "#000";
+                const secondaryColor = shouldUseLightText(opts.color) ? "#FFF" : "#000";
                 // if bearing is less than zero (i.e. not valid), show not-pointy circle
                 const rotate = opts.bearing != null ? `rotate(${opts.bearing}, 43.57, 43.57)` : ""; // center of viewbox
                 const pointyCircle = opts.bearing != null ? "M20.94 21a32 32 0 1045.25 0L46.39 1.17a4 4 0 00-5.65 0z" : "M11.6,43.6a32,32 0 1,0 64,0a32,32 0 1,0 -64,0";
@@ -372,7 +348,7 @@ class Render {
     ): HTMLDivElement {
         const iconUrl = Render.createTransitIconUrl({
             type: routeData.type,
-            fill: Render.shouldUseLightText(color) ? "#FFF" : "#000",
+            fill: shouldUseLightText(color) ? "#FFF" : "#000",
         });
         const $pickr = <img class="pickr btn" src={iconUrl} alt="Change colour" />;
         const $remove = (
@@ -420,7 +396,7 @@ class Render {
             $parent.style.setProperty("--color", newColorStr);
             $pickr.src = Render.createTransitIconUrl({
                 type: routeData.type,
-                fill: Render.shouldUseLightText(newColorStr) ? "#FFF" : "#000",
+                fill: shouldUseLightText(newColorStr) ? "#FFF" : "#000",
             });
             onColorChange(routeData.id, newColorStr);
         });
