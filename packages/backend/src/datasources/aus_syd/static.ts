@@ -107,10 +107,7 @@ export class StaticData {
      */
     private async performUpdate(res: Response): Promise<void> {
         log.info("Updating static data.");
-        if (res.body == null) {
-            // should never occur
-            throw new Error(`Response returned empty body, ${res.url}`);
-        }
+        Preconditions.assert(res.body != null, `Response returned empty body, ${res.url}`);
 
         // fetch & store timestamp for update
         const lastModifiedStr = res.headers.get("Last-Modified");

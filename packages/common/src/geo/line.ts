@@ -1,3 +1,4 @@
+import { assert } from "../errors/preconditions";
 import { defaultProjection } from "./mercator_projection";
 import type { LatLng, Point } from "./point";
 
@@ -16,9 +17,7 @@ export function getClosestPointOnLine(line: Point[], p: Point) {
     let fFrom = 0;
     let i = 0;
 
-    if (line.length <= 1) {
-        throw new Error("Not enough points.");
-    }
+    assert(line.length > 1, "Not enough points.");
 
     // special case where `p` is the first point on the line
     if (p.x === line[0].x && p.y === line[0].y) {
