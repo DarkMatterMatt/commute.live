@@ -43,7 +43,7 @@ class Render {
 
     private $activeRegionAttributions = new Map<RegionCode, HTMLElement>();
 
-    private constructor() {
+    public constructor() {
         //
     }
 
