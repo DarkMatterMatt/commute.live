@@ -24,7 +24,8 @@
     "start:docker": "docker run --name commute.live-web -dp 8080:80 commute.live-web",
     "stop:docker": "docker kill --signal=SIGINT commute.live-web || echo",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "visual": "playwright test"
   },
   "nx": {
     "targets": {
@@ -85,6 +86,12 @@
           "^build"
         ],
         "outputs": []
+      },
+      "visual": {
+        "dependsOn": [
+          "build"
+        ],
+        "outputs": []
       }
     }
   },
@@ -110,7 +117,9 @@
     "@babel/plugin-transform-runtime": "^7.28.5",
     "@babel/preset-env": "^7.28.5",
     "@babel/preset-typescript": "^7.28.5",
+    "@fontsource/roboto": "^5.3.1",
     "@percy/cli": "^1.31.5",
+    "@playwright/test": "1.66.1",
     "@sentry/webpack-plugin": "^11.28.0",
     "@types/google.maps": "^3.58.1",
     "@typescript-eslint/eslint-plugin": "^8.49.0",

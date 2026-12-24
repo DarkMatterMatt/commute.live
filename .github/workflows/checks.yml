@@ -58,3 +58,73 @@ jobs:
       # The lint scripts run eslint --fix, so a fixable error shows up as a changed file
       - name: Check lint made no fixes
         run: git diff --exit-code
+
+  visual:
+    runs-on: ubuntu-latest
+    # Screenshots depend on the browser and fonts, so take them in Playwright's image for the
+    # @playwright/test version in package-lock.json
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Cache node modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # The web build needs none of the dependency scripts
+      - name: Install Dependencies
+        run: npm ci --ignore-scripts
+
+      # The tests answer the app's API requests from fixtures, so the API URLs are never called
+      - name: Create .env
+        run: |
+          if [ -z "$GMAPS_KEY" ]; then
+            echo "::error::Add a VISUAL_GMAPS_KEY secret: a Google Maps key that allows http://localhost:8080"
+            exit 1
+          fi
+          {
+            echo "API_URL=https://api.example.com/v3/"
+            echo "WS_URL=wss://api.example.com/v3/websocket"
+            echo "PWA_BASE_URL=https://example.com/"
+            echo "GMAPS_KEY=$GMAPS_KEY"
+          } > .env
+        env:
+          GMAPS_KEY: ${{ secrets.VISUAL_GMAPS_KEY }}
+
+      - name: Visual tests
+        id: visual
+        run: npx nx run @commutelive/web:visual
+
+      - name: Upload diffs
+        if: failure() && steps.visual.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diffs
+          path: packages/web/visual_results/**/*.png
+
+      # Take new screenshots in the snapshots folder's layout, to copy over it when the change is intended
+      - name: Take new snapshots
+        id: snapshots
+        if: failure() && steps.visual.outcome == 'failure'
+        working-directory: packages/web
+        run: npx playwright test --update-snapshots=changed
+
+      - name: Upload new snapshots
+        if: failure() && steps.snapshots.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-snapshots
+          path: packages/web/src/ts/tests/visual/snapshots
