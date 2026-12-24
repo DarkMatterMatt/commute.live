@@ -1,5 +1,6 @@
 import { createPromise, type RegionCode } from "@commutelive/common";
 import type Api from "./api";
+import { rankRoutes } from "./rank_routes";
 import { render } from "./render";
 import Route from "./route";
 import { settings } from "./settings";
@@ -153,45 +154,10 @@ class Search {
             return;
         }
 
-        const query = rawQuery.toLowerCase();
-
-        const weighted = routes.map(r => {
-            let filterWeight = 0;
-            if (r.shortNameLower === query) {
-                filterWeight += 50;
-            }
-            else if (r.shortNameLower.startsWith(query)) {
-                filterWeight += 25;
-            }
-            if (r.longNameLower.includes(query)) {
-                filterWeight += 5;
-            }
-            r.longNameWords.forEach(word => {
-                if (word.startsWith(query)) {
-                    filterWeight += 5;
-                }
-                else if (word.includes(query)) {
-                    filterWeight += 1;
-                }
-            });
-
-            return [filterWeight, r] as const;
-        });
-
-        const showSchoolBuses = settings.getVal("showSchoolBuses");
-        const filtered = weighted.filter(([weight, r]) => {
-            // Filter out routes with no weight or already active
-            if (!weight || this.state.isActive(r)) {
-                return false;
-            }
-            // Filter out school buses (type 712) if the setting is off
-            if (!showSchoolBuses && r.type === 712) {
-                return false;
-            }
-            return true;
-        });
-        filtered.sort(([a], [b]) => b - a);
-        this.render(filtered.map(([, r]) => r));
+        this.render(rankRoutes(routes, rawQuery, {
+            isActive: r => this.state.isActive(r),
+            showSchoolBuses: settings.getVal("showSchoolBuses"),
+        }));
     }
 }
 
