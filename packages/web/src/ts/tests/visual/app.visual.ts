@@ -1,0 +1,103 @@
+import { expect, type Page, test } from "@playwright/test";
+import LZString from "lz-string";
+import { useCoordinateTiles } from "./coordinate_tiles";
+import { APP_URL, serveApp, useFakeApi } from "./fake_backend";
+
+// The time every recorded vehicle was last updated
+const VEHICLES_UPDATED_AT = 1798084800000;
+
+const DESKTOP = { width: 1280, height: 800 };
+const MOBILE = { width: 375, height: 667 };
+
+const TEST_STYLES = `
+    /* Google's logo, attribution and controls change with the Maps API version */
+    .gm-style-cc, .gm-style .gmnoprint, .gm-style .gm-control-active, .gm-style .gm-bundled-control,
+    .gm-style a[href^="https://maps.google.com/maps"] { visibility: hidden !important; }
+
+    /* The notice Maps shows when it loads without an API key, as the tests do */
+    #map > div:has(.dismissButton) { display: none !important; }
+
+    /* Show vehicles as just updated, as they would otherwise fade out over time */
+    .html-marker > div { opacity: 1 !important; transition: none !important; }
+`;
+
+function stateHash(darkMode: boolean): string {
+    const state = {
+        version: 4,
+        // routes that don't overlap, as overlapping routes stack in the order their requests finish
+        routes: [
+            ["FAKE_NZL_AKL|OUT", true, "#E67C13"],
+            ["FAKE_NZL_AKL|138", true, "#E94537"],
+        ],
+        settings: {
+            currentRegion: "FAKE_NZL_AKL",
+            darkMode,
+            showZoom: false,
+            hideAbout: true,
+            simpleMapFeatures: true,
+        },
+        map: [-36.864373, 174.766635, 13],
+    };
+    return LZString.compressToEncodedURIComponent(JSON.stringify(state));
+}
+
+async function openApp(page: Page, { darkMode = true } = {}) {
+    await serveApp(page);
+    const unknownRequests = await useFakeApi(page);
+    const servedTiles = await useCoordinateTiles(page);
+    await page.clock.setFixedTime(VEHICLES_UPDATED_AT);
+
+    await page.goto(`${APP_URL}#${stateHash(darkMode)}`);
+    await page.addStyleTag({ content: TEST_STYLES });
+    await expect(page.locator(".html-marker")).toHaveCount(13);
+    await page.waitForLoadState("networkidle");
+    expect(unknownRequests).toEqual([]);
+    expect(servedTiles).not.toEqual([]);
+}
+
+async function expectScreenshot(page: Page, name: string[]) {
+    await expect(page).toHaveScreenshot(name);
+}
+
+test.describe("desktop", () => {
+    test.use({ viewport: DESKTOP });
+
+    test("map", async ({ page }) => {
+        await openApp(page);
+        await expectScreenshot(page, ["desktop", "map.png"]);
+    });
+
+    test("routes panel", async ({ page }) => {
+        await openApp(page);
+        await page.locator("#nav-show").click();
+        await expectScreenshot(page, ["desktop", "routes.png"]);
+    });
+
+    test("routes panel in light mode", async ({ page }) => {
+        await openApp(page, { darkMode: false });
+        await page.locator("#nav-show").click();
+        await expectScreenshot(page, ["desktop", "light", "routes.png"]);
+    });
+
+    test("settings panel", async ({ page }) => {
+        await openApp(page);
+        await page.locator("#nav-show").click();
+        await page.locator("#nav-settings").click();
+        await expectScreenshot(page, ["desktop", "settings.png"]);
+    });
+});
+
+test.describe("mobile", () => {
+    test.use({ viewport: MOBILE });
+
+    test("map", async ({ page }) => {
+        await openApp(page);
+        await expectScreenshot(page, ["mobile", "map.png"]);
+    });
+
+    test("routes tab", async ({ page }) => {
+        await openApp(page);
+        await page.locator("#nav-routes").click();
+        await expectScreenshot(page, ["mobile", "routes.png"]);
+    });
+});

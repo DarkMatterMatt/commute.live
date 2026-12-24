@@ -41,6 +41,16 @@ The backend generates TypeScript from its `.proto` files, so you need `protoc` o
 - Give fakes the right types instead of casting, and build test data one level per `const`, innermost first.
 - In `afterEach`, call `close()` on anything that holds a database or timers, so Jest can exit.
 
+### Visual tests
+
+Screenshot tests in `packages/web/src/ts/tests/visual/` load the built web app in Chromium and compare it with the PNGs in `snapshots/`. API requests are answered from recorded fixtures, and Google's map tiles are swapped for plain tiles labelled with their zoom, x, y and corner coordinates, so a route or marker that moves shows against the labels. Maps loads without an API key, and the tests hide the notice it shows:
+
+```bash
+npx nx run @commutelive/web:visual
+```
+
+Fonts and anti-aliasing differ between operating systems, so the snapshots come from CI, which runs these tests in Playwright's Linux image. When a pull request changes the app's look on purpose, the failed check uploads a `visual-snapshots` artifact: copy its files over `snapshots/` and commit them. The `visual-diffs` artifact shows what changed.
+
 ## Acknowledgements
 
 Commute.live is grateful for the data and services provided by the following organisations:

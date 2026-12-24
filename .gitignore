@@ -1,6 +1,9 @@
 # Claude
 CLAUDE.md
 
+# Playwright visual test output
+visual_results/
+
 # GTFS caches
 cache/
 
