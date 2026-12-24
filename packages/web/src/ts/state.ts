@@ -1,5 +1,4 @@
 import { defaultProjection, type Id, type LatLng, type LiveVehicle, type PartialRegionDataResult, type Path, type PathValue, Preconditions, type RegionDataResult } from "@commutelive/common";
-import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import type { Analytics } from "./analytics";
 import type Api from "./api";
 import { localStorageEnabled } from "./helpers";
@@ -8,6 +7,7 @@ import Render, { render } from "./render";
 import Route from "./route";
 import { settings } from "./settings";
 import { migrateState, type ParsedState, STATE_VERSION } from "./state_migration";
+import { readState, writeState } from "./state_storage";
 import type { SearchRoute } from "./types";
 
 interface StateOpts {
@@ -77,19 +77,7 @@ class State {
             cursor[last] = val;
         }
 
-        // save to local storage
-        if (localStorageEnabled()) {
-            localStorage.setItem("state", JSON.stringify(this.persistentState));
-            window.location.hash = "";
-        }
-        else {
-            // only keep active routes
-            const state: ParsedState = {
-                ...this.persistentState,
-                routes: this.persistentState.routes.filter(r => r[1] === true),
-            };
-            window.location.hash = compressToEncodedURIComponent(JSON.stringify(state));
-        }
+        writeState(this.persistentState, localStorageEnabled() ? localStorage : undefined, window.location);
     }
 
     public async loadRoutes(): Promise<void> {
@@ -192,20 +180,9 @@ class State {
     }
 
     public async load() {
-        // trim leading # off location.hash
-        const hash = window.location.hash.replace(/^#/, "");
-
-        let data;
-        let dataSource: "url" | "saved" | undefined;
-        if (hash) {
-            data = decompressFromEncodedURIComponent(hash);
-            dataSource = data ? "url" : undefined;
-        }
-        if (!data && localStorageEnabled()) {
-            data = localStorage.getItem("state");
-            dataSource = data ? "saved" : undefined;
-        }
-        const parsedState = migrateState(data ? JSON.parse(data) : {});
+        const getStorage = () => (localStorageEnabled() ? localStorage : undefined);
+        const { data, source: dataSource } = readState(window.location.hash, getStorage);
+        const parsedState = migrateState(data);
         this.bIsFirstVisit = parsedState == null;
 
         const state = parsedState == null ? await this.getFirstVisitState() : parsedState;
