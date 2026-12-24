@@ -21,7 +21,7 @@ const TEST_STYLES = `
     .html-marker > div { opacity: 1 !important; transition: none !important; }
 `;
 
-function stateHash(darkMode: boolean): string {
+function stateHash({ darkMode, hideAbout }: { darkMode: boolean; hideAbout: boolean }): string {
     const state = {
         version: 4,
         // routes that don't overlap, as overlapping routes stack in the order their requests finish
@@ -33,7 +33,7 @@ function stateHash(darkMode: boolean): string {
             currentRegion: "FAKE_NZL_AKL",
             darkMode,
             showZoom: false,
-            hideAbout: true,
+            hideAbout,
             simpleMapFeatures: true,
         },
         map: [-36.864373, 174.766635, 13],
@@ -41,13 +41,13 @@ function stateHash(darkMode: boolean): string {
     return LZString.compressToEncodedURIComponent(JSON.stringify(state));
 }
 
-async function openApp(page: Page, { darkMode = true } = {}) {
+async function openApp(page: Page, { darkMode = true, hideAbout = true } = {}) {
     await serveApp(page);
     const unknownRequests = await useFakeApi(page);
     const servedTiles = await useCoordinateTiles(page);
     await page.clock.setFixedTime(VEHICLES_UPDATED_AT);
 
-    await page.goto(`${APP_URL}#${stateHash(darkMode)}`);
+    await page.goto(`${APP_URL}#${stateHash({ darkMode, hideAbout })}`);
     await page.addStyleTag({ content: TEST_STYLES });
     await expect(page.locator(".html-marker")).toHaveCount(13);
     await page.waitForLoadState("networkidle");
@@ -84,6 +84,17 @@ test.describe("desktop", () => {
         await page.locator("#nav-show").click();
         await page.locator("#nav-settings").click();
         await expectScreenshot(page, ["desktop", "settings.png"]);
+    });
+
+    test("about panel", async ({ page }) => {
+        await openApp(page, { hideAbout: false });
+        await page.locator("#nav-show").click();
+        await page.locator("#nav-about").click();
+        // The footer shows the year the app was built
+        await page.locator("#about .footer span").evaluate(el => {
+            el.textContent = el.textContent.replace(/\d{4}/, "2026");
+        });
+        await expectScreenshot(page, ["desktop", "about.png"]);
     });
 });
 
