@@ -2,6 +2,7 @@ import { defaultProjection, type Id, type LatLng, type LiveVehicle, type Partial
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import type { Analytics } from "./analytics";
 import type Api from "./api";
+import { getNewColor } from "./colours";
 import { localStorageEnabled } from "./helpers";
 import type HtmlMarkerView from "./html_marker_view";
 import Render, { render } from "./render";
@@ -234,7 +235,7 @@ class State {
     }
 
     public getNewColor(): string {
-        return Render.getNewColor([...this.routes.values()].map(r => r.getColor()));
+        return getNewColor([...this.routes.values()].map(r => r.getColor()));
     }
 
     public getRoutesByShortName(): Map<string, Route> {
