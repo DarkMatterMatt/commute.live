@@ -4,7 +4,7 @@ import jsonStringify_ from "fast-safe-stringify";
 import { type TransformableInfo } from "logform";
 import { createLogger, format, transports } from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
-import type { ErrorReporter } from "~/errorReporting";
+import type { ErrorReporter } from "~/error_reporting";
 
 const logLevels = ["debug", "verbose", "info", "warn", "error"] as const;
 

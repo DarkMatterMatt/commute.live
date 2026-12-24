@@ -1,4 +1,4 @@
-import { defaultProjection } from "./MercatorProjection";
+import { defaultProjection } from "./mercator_projection";
 
 export interface LatLng {
     lat: number;

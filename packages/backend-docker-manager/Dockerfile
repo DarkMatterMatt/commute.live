@@ -19,8 +19,8 @@ COPY packages/backend-docker-manager/src/ packages/backend-docker-manager/src/
 RUN lerna --scope=*/backend-docker-manager run build
 
 # Remove dev dependencies.
-COPY scripts/printDependencies.js scripts/printDependencies.js
-RUN node scripts/printDependencies.js package-lock.json dev \
+COPY scripts/print_dependencies.js scripts/print_dependencies.js
+RUN node scripts/print_dependencies.js package-lock.json dev \
     | grep -v "\w/node_modules" \
     | xargs rm -rf
 

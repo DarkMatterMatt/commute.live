@@ -1,4 +1,4 @@
-import { simpleTest } from "~/test-helpers";
+import { simpleTest } from "~/test_helpers";
 import { binarySearch, chunk, quantile, range } from "..";
 
 describe("quantile", () => {

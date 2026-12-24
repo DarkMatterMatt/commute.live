@@ -13,6 +13,10 @@ This monorepo consists of:
 - [`@commutelive/common`](./packages/common/) contains shared types and functions.
 - [`@commutelive/web`](./packages/web/) is the main frontend of Commute.live, which provides a user-friendly interface to view vehicles on one or more public transport routes.
 
+## File names
+
+Name files and folders in lowercase with underscores, such as `state_migration.ts` or `test_helpers/`. Package folders keep their npm package names, and files whose names a tool expects, such as `package-lock.json` or `Dockerfile`, keep those.
+
 ## Testing
 
 Use Node 24, run `npm ci`, then run every package's checks from the repo root:

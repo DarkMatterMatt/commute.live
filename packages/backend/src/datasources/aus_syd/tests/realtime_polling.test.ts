@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import Database from "better-sqlite3";
 import { CongestionLevel, TripDescriptor$ScheduleRelationship, type VehiclePosition, VehicleStopStatus } from "~/types";
 import type { QueryApi } from "../api";
-import { FeedMessage, VehiclePosition_OccupancyStatus } from "../gtfs-realtime.generated";
+import { FeedMessage, VehiclePosition_OccupancyStatus } from "../gtfs_realtime.generated";
 import { RealtimePoller } from "../realtime_polling";
 import { lightrail_cbdandsoutheast } from "../sources/";
 

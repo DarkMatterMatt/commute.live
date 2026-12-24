@@ -1,4 +1,4 @@
-import { FeedMessage } from "../gtfs-realtime.generated";
+import { FeedMessage } from "../gtfs_realtime.generated";
 import type { NSWSource } from "../realtime_polling";
 
 export const buses: NSWSource = {

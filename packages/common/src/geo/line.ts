@@ -1,4 +1,4 @@
-import { defaultProjection } from "./MercatorProjection";
+import { defaultProjection } from "./mercator_projection";
 import type { LatLng, Point } from "./point";
 
 /* Magic from https://stackoverflow.com/a/30269960 */

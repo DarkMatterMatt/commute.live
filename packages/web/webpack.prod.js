@@ -31,9 +31,9 @@ function sentryPlugins() {
             org: process.env.SENTRY_ORG,
             project: process.env.SENTRY_PROJECT,
             release: {
-                // must match the release errorReporting.ts reports
+                // must match the release error_reporting.ts reports
                 name: process.env.COMMIT_SHA || undefined,
-                // errorReporting.ts already sets the release on its client
+                // error_reporting.ts already sets the release on its client
                 inject: false,
                 setCommits: { auto: true, ignoreMissing: true },
                 deploy: { env: "production" },

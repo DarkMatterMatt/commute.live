@@ -1,4 +1,4 @@
-import { GetRouteGenerator } from "./GetRoute";
+import { GetRouteGenerator } from "./get_route";
 
 export const generate204Route = new GetRouteGenerator({
     name: "generate204",

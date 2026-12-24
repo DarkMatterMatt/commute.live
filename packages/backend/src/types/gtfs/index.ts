@@ -1,7 +1,7 @@
 export type { Database as SqlDatabase } from "better-sqlite3";
 
-export * from "./gtfs-realtime";
-export type * from "./gtfs-static";
+export * from "./gtfs_realtime";
+export type * from "./gtfs_static";
 
 export {
     type TranslatedString$Translation as Translation,
@@ -10,4 +10,4 @@ export {
     VehiclePosition$CongestionLevel as CongestionLevel,
     VehiclePosition$OccupancyStatus as OccupancyStatus,
     VehiclePosition$VehicleStopStatus as VehicleStopStatus,
-} from "./gtfs-realtime";
+} from "./gtfs_realtime";

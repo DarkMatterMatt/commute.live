@@ -2,7 +2,7 @@ import { type RegionCode } from "@commutelive/common";
 import { jest } from "@jest/globals";
 import type { HttpResponse } from "uWebSockets.js";
 import type { DataSource } from "~/types";
-import type { GetRouteGenerator } from "../GetRoute";
+import type { GetRouteGenerator } from "../get_route";
 
 function setupMockResponse() {
     const mockRes: jest.Mocked<Pick<HttpResponse,
