@@ -421,6 +421,15 @@ body.theme-dark .github {
             margin-top: auto;
             padding: 1em 0;
             font-size: 0.8em;
+
+            .commit {
+                font-family: monospace;
+                text-decoration: none;
+
+                &:empty {
+                    display: none;
+                }
+            }
         }
     }
 }
