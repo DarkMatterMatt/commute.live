@@ -32,7 +32,12 @@ const analytics: Analytics = posthogKey && posthogHost
 if (!process.env.API_URL || !process.env.WS_URL) {
     throw new Error("API_URL and WS_URL must be set");
 }
-const api = new Api({ apiUrl: process.env.API_URL, wsUrl: process.env.WS_URL });
+const api = new Api({
+    apiUrl: process.env.API_URL,
+    wsUrl: process.env.WS_URL,
+    fetch,
+    createWebSocket: url => new WebSocket(url),
+});
 
 const state = new State({ analytics, api });
 

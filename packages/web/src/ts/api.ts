@@ -7,7 +7,7 @@ export class NetworkError extends Error {
     public readonly name = "NetworkError";
 }
 
-const fetchJson = async (...args: Parameters<typeof fetch>) => {
+const createFetchJson = (fetch: typeof globalThis.fetch) => async (...args: Parameters<typeof fetch>) => {
     // built first, so an invalid request isn't mistaken for a network failure
     const request = new Request(...args);
     let response: Response;
@@ -31,11 +31,11 @@ const fetchJson = async (...args: Parameters<typeof fetch>) => {
     }
 };
 
-const fetchJsonMemo = memo(fetchJson);
-
 export interface ApiOptions {
     apiUrl: string;
     wsUrl: string;
+    fetch: typeof globalThis.fetch;
+    createWebSocket: (url: string) => WebSocket;
 }
 
 class Api {
@@ -44,6 +44,14 @@ class Api {
     private apiUrl: string;
 
     private wsUrl: string;
+
+    private fetch: typeof globalThis.fetch;
+
+    private fetchJson: ReturnType<typeof createFetchJson>;
+
+    private fetchJsonMemo: ReturnType<typeof createFetchJson>;
+
+    private createWebSocket: (url: string) => WebSocket;
 
     private wsSeq = 0;
 
@@ -59,9 +67,14 @@ class Api {
 
     private subscriptions: Id[] = [];
 
-    public constructor({ apiUrl, wsUrl }: ApiOptions) {
+    public constructor({ apiUrl, wsUrl, fetch, createWebSocket }: ApiOptions) {
         this.apiUrl = apiUrl;
         this.wsUrl = wsUrl;
+        // wrapped because the browser's fetch throws when called as a method of Api
+        this.fetch = (input, init) => fetch(input, init);
+        this.fetchJson = createFetchJson(fetch);
+        this.fetchJsonMemo = memo(this.fetchJson);
+        this.createWebSocket = createWebSocket;
 
         const [promiseWsConnect, resolveWhenWsConnect] = createPromise<void>();
         this.promiseWsConnect = promiseWsConnect;
@@ -70,7 +83,7 @@ class Api {
 
     private async query<T>(path: string, params?: Record<string, string>, cache = true): Promise<T> {
         const queryStr = params == null ? "" : `?${new URLSearchParams(params)}`;
-        const response = await (cache ? fetchJsonMemo : fetchJson)(this.apiUrl + path + queryStr);
+        const response = await (cache ? this.fetchJsonMemo : this.fetchJson)(this.apiUrl + path + queryStr);
         if (response.status !== "success") {
             throw new Error(`Failed querying API: ${path}${queryStr}`);
         }
@@ -82,7 +95,7 @@ class Api {
      */
     public async isOnline(): Promise<boolean> {
         try {
-            const result = await fetch(`${this.apiUrl}generate204`);
+            const result = await this.fetch(`${this.apiUrl}generate204`);
             if (result.status === 204) {
                 return true;
             }
@@ -196,7 +209,7 @@ class Api {
     }
 
     public wsConnect(): Promise<void> {
-        const ws = this.ws = new WebSocket(this.wsUrl);
+        const ws = this.ws = this.createWebSocket(this.wsUrl);
         let wsHeartbeatInterval: TimerId;
 
         ws.addEventListener("open", ev => {
