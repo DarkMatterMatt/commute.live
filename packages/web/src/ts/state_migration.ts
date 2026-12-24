@@ -1,6 +1,6 @@
 import type { Id } from "@commutelive/common";
-import { isEmptyObject } from "./Helpers";
-import type { SettingsType } from "./Settings";
+import { isEmptyObject } from "./helpers";
+import type { SettingsType } from "./settings";
 
 export const STATE_VERSION = 4;
 

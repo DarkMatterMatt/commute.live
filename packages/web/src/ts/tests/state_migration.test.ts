@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrateState } from "../stateMigration";
+import { migrateState } from "../state_migration";
 
 const AUCKLAND_MAP = [-36.8484, 174.7633, 13];
 
