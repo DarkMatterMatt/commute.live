@@ -2,27 +2,13 @@ import { defaultProjection, type Id, type LatLng, type LiveVehicle, type Partial
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import type { Analytics } from "./analytics";
 import type Api from "./api";
-import { isEmptyObject, localStorageEnabled } from "./helpers";
+import { localStorageEnabled } from "./helpers";
 import type HtmlMarkerView from "./html_marker_view";
 import Render, { render } from "./render";
 import Route from "./route";
-import { settings, type SettingsType } from "./settings";
+import { settings } from "./settings";
+import { migrateState, type ParsedState, STATE_VERSION } from "./state_migration";
 import type { SearchRoute } from "./types";
-
-const STATE_VERSION = 4;
-
-interface ParsedState {
-    version: number;
-
-    /** routes: array of [routeId, active, color] */
-    routes: [routeId: Id, active: boolean, color: string][];
-
-    /** map of <settingName, value> */
-    settings: SettingsType;
-
-    /** map settings, array of [lat, lng, zoom] */
-    map: [lat: number, lng: number, zoom: number];
-}
 
 interface StateOpts {
     analytics: Analytics;
@@ -44,44 +30,6 @@ class State {
     public constructor(
         private readonly opts: StateOpts,
     ) {}
-
-    private static migrate(data: Record<string, any>): ParsedState | null {
-        const version = data.version as number;
-
-        if (version === STATE_VERSION) {
-            return data as ParsedState;
-        }
-
-        // on first load, show route 25B and 70
-        if (isEmptyObject(data)) {
-            return null;
-        }
-
-        if (version < 2) {
-            // remove type from route
-            (data.routes as [string, string, boolean, string][]).forEach(r => r.splice(0, 1));
-            data.settings = {};
-        }
-
-        if (version < 3) {
-            // convert shortName to routeId
-            data.routes = (data.routes as [string, boolean, string][])
-                .map(r => [`NZL_AKL|${r[0]}` as Id, ...r.slice(1)]);
-        }
-
-        if (version < 4) {
-            // add NZL_AKL map settings
-            data.map = [-36.8484, 174.7633, 13];
-            data.settings.currentRegion = "SMART";
-        }
-
-        return {
-            version: STATE_VERSION,
-            routes: data.routes,
-            settings: data.settings,
-            map: data.map,
-        };
-    }
 
     public setMap(map: google.maps.Map): State {
         this.map = map;
@@ -257,7 +205,7 @@ class State {
             data = localStorage.getItem("state");
             dataSource = data ? "saved" : undefined;
         }
-        const parsedState = State.migrate(data ? JSON.parse(data) : {});
+        const parsedState = migrateState(data ? JSON.parse(data) : {});
         this.bIsFirstVisit = parsedState == null;
 
         const state = parsedState == null ? await this.getFirstVisitState() : parsedState;
