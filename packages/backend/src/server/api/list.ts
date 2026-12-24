@@ -1,4 +1,4 @@
-import type { ListRoutesResult } from "@commutelive/common";
+import { type ListRoutesResult, Preconditions } from "@commutelive/common";
 import { GetRouteGenerator } from "./get_route";
 
 export const listRoute = new GetRouteGenerator<["region"], [], ListRoutesResult>({
@@ -7,11 +7,7 @@ export const listRoute = new GetRouteGenerator<["region"], [], ListRoutesResult>
     optionalParams: [],
     requiresRegion: true,
     executor: async (route, { region }) => {
-        if (region == null) {
-            throw new Error("Region is expected.");
-        }
-
-        const routes = await region.getRoutesSummary();
+        const routes = await Preconditions.checkExists(region, "Region is expected.").getRoutesSummary();
         return route.finish("success", {
             message: "See routes attached.",
             routes,

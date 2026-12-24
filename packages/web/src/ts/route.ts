@@ -1,4 +1,4 @@
-import type { Id, LatLng, LiveVehicle, StrOrNull } from "@commutelive/common";
+import { type Id, type LatLng, type LiveVehicle, Preconditions, type StrOrNull } from "@commutelive/common";
 import type Api from "./api";
 import type HtmlMarkerView from "./html_marker_view";
 import { createSnapPolyline, type ShapePoint, snapPositionAndBearing } from "./route_snapping";
@@ -235,9 +235,7 @@ class Route {
     public async loadVehicles(): Promise<void> {
         this.api.subscribe(this.id);
         const { vehicles } = await this.api.queryRoute(this.id, ["vehicles"]);
-        if (vehicles == null) {
-            throw new Error(`No vehicles found for route ${this.id}`);
-        }
+        Preconditions.assert(vehicles != null, `No vehicles found for route ${this.id}`);
         vehicles.map(v => this.showVehicle(v));
     }
 
@@ -248,9 +246,7 @@ class Route {
 
         if (this.snapPolylines == null) {
             const { polylines } = await this.api.queryRoute(this.id, ["polylines"]);
-            if (polylines == null) {
-                throw new Error(`No polylines found for route ${this.shortName}`);
-            }
+            Preconditions.assert(polylines != null, `No polylines found for route ${this.shortName}`);
             this.snapPolylines = [null, null];
 
             for (const directionId of [0, 1] as const) {

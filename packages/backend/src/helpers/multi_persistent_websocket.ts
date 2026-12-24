@@ -1,4 +1,5 @@
 import { clearInterval, clearTimeout, setInterval, setTimeout } from "node:timers";
+import { Preconditions } from "@commutelive/common";
 import WebSocket from "ws";
 import { getLogger, type Logger } from "~/log";
 import type { TimerId } from "~/types";
@@ -99,9 +100,10 @@ export class MultiPersistentWebSocket {
     private log: Logger;
 
     constructor(opts: MultiPersistentWebSocketOpts) {
-        if (opts.concurrentConnections <= 0) {
-            throw new Error(`concurrentConnections must be greater than 0, received: ${opts.concurrentConnections}`);
-        }
+        Preconditions.assert(
+            opts.concurrentConnections > 0,
+            `concurrentConnections must be greater than 0, received: ${opts.concurrentConnections}`,
+        );
 
         // user options
         this.allConnectionsSilentThreshold = opts.allConnectionsSilentThreshold;
@@ -135,10 +137,7 @@ export class MultiPersistentWebSocket {
     public send(wsIdx: number, data: any, cb?: SendCb): void;
     public send(wsIdx: number, data: any, options: SendOpts, cb?: SendCb): void;
     public send(wsIdx: number, data: any, cbOrOptions?: SendCb | SendOpts, cb?: SendCb): void {
-        const pws = this.pws[wsIdx];
-        if (pws == null) {
-            throw new Error(`WebSocket[${wsIdx}] has not started yet`);
-        }
+        const pws = Preconditions.checkExists(this.pws[wsIdx], `WebSocket[${wsIdx}] has not started yet`);
 
         if (cb) {
             pws.send(data, cbOrOptions as SendOpts, cb);
@@ -152,9 +151,7 @@ export class MultiPersistentWebSocket {
      * Restart the WebSocket connection after the specified number of milliseconds.
      */
     public restart(wsIdx: number, ms = 0) {
-        if (ms < 0) {
-            throw new Error(`Invalid restart delay: ${ms}ms`);
-        }
+        Preconditions.assert(ms >= 0, `Invalid restart delay: ${ms}ms`);
 
         if (this.terminated) {
             // we're shutting down
@@ -308,9 +305,10 @@ export class MultiPersistentWebSocket {
      * Initializes a new WebSocket connection.
      */
     private start(wsIdx: number): void {
-        if (wsIdx >= this.concurrentConnections) {
-            throw new Error(`Invalid WebSocket index: ${wsIdx} (${this.concurrentConnections} concurrent connections)`);
-        }
+        Preconditions.assert(
+            wsIdx < this.concurrentConnections,
+            `Invalid WebSocket index: ${wsIdx} (${this.concurrentConnections} concurrent connections)`,
+        );
 
         if (this.terminated) {
             // we're shutting down

@@ -1,10 +1,11 @@
-import type { Id, Primitive, RegionCode } from "@commutelive/common";
+import { type Id, Preconditions, type Primitive, type RegionCode } from "@commutelive/common";
 
 export function makeRegionalId(region: RegionCode, ...idComponents: Primitive[]): Id {
     const idComponentRegex = /^[a-zA-Z0-9_-]+$/;
-    if (idComponents.some(s => !idComponentRegex.test(s?.toString() ?? ""))) {
-        throw new Error(`Id components must match ${idComponentRegex}. Received ${idComponents}`);
-    }
+    Preconditions.assert(
+        idComponents.every(s => idComponentRegex.test(s?.toString() ?? "")),
+        `Id components must match ${idComponentRegex}. Received ${idComponents}`,
+    );
     return [region, ...idComponents].join("|") as Id;
 }
 
@@ -16,8 +17,6 @@ export function parseRegionalId(regionOrId: Id | RegionCode, id?: Id): [RegionCo
     }
 
     const [region, ...idComponents] = id.split("|");
-    if (region !== regionOrId) {
-        throw new Error(`Expected region ${regionOrId}, got ${region}`);
-    }
+    Preconditions.assert(region === regionOrId, `Expected region ${regionOrId}, got ${region}`);
     return idComponents;
 }

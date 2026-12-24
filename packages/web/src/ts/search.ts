@@ -1,4 +1,4 @@
-import { createPromise, type RegionCode } from "@commutelive/common";
+import { createPromise, Preconditions, type RegionCode } from "@commutelive/common";
 import type Api from "./api";
 import { rankRoutes } from "./rank_routes";
 import { render } from "./render";
@@ -61,9 +61,7 @@ class Search {
 
     private async load(): Promise<SearchRoute[]> {
         let regionCode: RegionCode;
-        if (this.currentRegion == null) {
-            throw new Error("Region must be set before loading routes");
-        }
+        Preconditions.assert(this.currentRegion != null, "Region must be set before loading routes");
 
         if (this.currentRegion === "SMART") {
             const mapCenter = this.state.getMapCenter();

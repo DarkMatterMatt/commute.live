@@ -1,4 +1,4 @@
-import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRouteResult, type ListRoutesResult, memo, type PartialRegionsDataResult, type PartialRouteDataResult, type PartialRoutesDataResult, type RegionCode, type RegionDataResult, type RegionsDataResult, type RouteDataResult, type TimerId } from "@commutelive/common";
+import { createPromise, type Id, type IpLocationResult, type LatLng, type ListRouteResult, type ListRoutesResult, memo, type PartialRegionsDataResult, type PartialRouteDataResult, type PartialRoutesDataResult, Preconditions, type RegionCode, type RegionDataResult, type RegionsDataResult, type RouteDataResult, type TimerId } from "@commutelive/common";
 
 /**
  * The response didn't fully arrive, for example because the device went offline.
@@ -201,9 +201,7 @@ class Api {
     }
 
     private wsSend(data: Record<string, any>): void {
-        if (this.ws == null || this.ws.readyState !== this.ws.OPEN) {
-            throw new Error("WebSocket is not connected");
-        }
+        Preconditions.assert(this.ws != null && this.ws.readyState === this.ws.OPEN, "WebSocket is not connected");
         const seq = this.wsSeq++;
         this.ws.send(JSON.stringify({ ...data, seq }));
     }

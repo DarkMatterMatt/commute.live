@@ -1,5 +1,5 @@
 import { setInterval } from "node:timers";
-import { type Id, TimedMap } from "@commutelive/common";
+import { type Id, Preconditions, TimedMap } from "@commutelive/common";
 import type { TripUpdate, TripUpdateListener, VehiclePosition, VehicleUpdateListener } from "~/types";
 import { VEHICLES } from "./static";
 
@@ -48,10 +48,7 @@ export async function getTripUpdates(id?: Id | undefined): Promise<ReadonlyMap<s
 function refreshVehicles() {
     for (const [routeId, vehicles] of VEHICLES) {
         for (const vehicle of vehicles) {
-            const vehicleId = vehicle.vehicle?.id;
-            if (vehicleId == null) {
-                throw new Error("Vehicle ID is missing");
-            }
+            const vehicleId = Preconditions.checkExists(vehicle.vehicle?.id, "Vehicle ID is missing");
 
             const timestamp = Math.floor(Date.now() / 1000);
             vehicleUpdates.set(vehicleId, { ...vehicle, routeId, timestamp });

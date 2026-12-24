@@ -55,16 +55,11 @@ class State {
     }
 
     public save<K extends Path<ParsedState, false>>(key: K, val: undefined | PathValue<ParsedState, K>): void {
-        if (this.persistentState == null) {
-            throw new Error("State is not initialized");
-        }
+        Preconditions.assert(this.persistentState != null, "State is not initialized");
 
         // get path describing what part of the state to update
         const path = key.split(".");
-        const last = path.pop();
-        if (last == null) {
-            throw new Error(`Invalid key: ${key}`);
-        }
+        const last = Preconditions.checkExists(path.pop(), `Invalid key: ${key}`);
 
         // update state
         let cursor: any = this.persistentState;
@@ -82,9 +77,7 @@ class State {
     }
 
     public async loadRoutes(): Promise<void> {
-        if (this.persistentState == null) {
-            throw new Error("State is not initialized");
-        }
+        Preconditions.assert(this.persistentState != null, "State is not initialized");
 
         const { routes } = this.persistentState;
         const animateMarkerPosition = settings.getVal("animateMarkerPosition");
@@ -92,10 +85,8 @@ class State {
         const snapToRoute = settings.getVal("snapToRoute");
         const markerType = settings.getVal("markerType");
 
-        const { map, markerView } = this;
-        if (map == null || markerView == null) {
-            throw new Error("Map or markerView is not set");
-        }
+        const map = Preconditions.checkExists(this.map, "Map is not set");
+        const markerView = Preconditions.checkExists(this.markerView, "MarkerView is not set");
 
         const activeAndColorMap = new Map(routes.map(([id, active, color]) => [id, [active, color] as const]));
         const foundRoutes = await this.opts.api.queryRoutes(

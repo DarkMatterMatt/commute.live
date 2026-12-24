@@ -1,4 +1,5 @@
 import { clearInterval, clearTimeout, setInterval, setTimeout } from "node:timers";
+import { Preconditions } from "@commutelive/common";
 import WebSocket from "ws";
 import { getLogger, type Logger } from "~/log";
 import type { TimerId } from "~/types";
@@ -117,9 +118,7 @@ export class PersistentWebSocket {
     public send(data: any, cb?: SendCb): void;
     public send(data: any, options: SendOpts, cb?: SendCb): void;
     public send(data: any, cbOrOptions?: SendCb | SendOpts, cb?: SendCb): void {
-        if (this.readyState === PersistentWebSocket.TERMINATED) {
-            throw new Error("WebSocket is terminated");
-        }
+        Preconditions.assert(this.readyState !== PersistentWebSocket.TERMINATED, "WebSocket is terminated");
 
         if (this.ws == null || this.readyState === PersistentWebSocket.RESTARTING) {
             // queue message until WebSocket is ready
@@ -139,9 +138,7 @@ export class PersistentWebSocket {
      * Restart the WebSocket connection after the specified number of milliseconds.
      */
     public restart(ms = 0) {
-        if (ms < 0) {
-            throw new Error(`Invalid restart delay: ${ms}ms`);
-        }
+        Preconditions.assert(ms >= 0, `Invalid restart delay: ${ms}ms`);
 
         if (this.terminated) {
             // we're shutting down

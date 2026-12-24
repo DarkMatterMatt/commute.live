@@ -61,9 +61,7 @@ class HtmlMarkerView extends google.maps.OverlayView {
     }
 
     public addMarker(m: HtmlMarker): void {
-        if (this.markers.has(m)) {
-            throw new Error(`Marker with id '${m.getId()}' was already added.`);
-        }
+        Preconditions.assert(!this.markers.has(m), `Marker with id '${m.getId()}' was already added.`);
         this.markers.add(m);
 
         this.root.appendChild(m.getRootElement());

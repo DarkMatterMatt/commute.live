@@ -3,7 +3,7 @@ import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import { type IpLocationDataResult, type IpLocationResult, sleep } from "@commutelive/common";
+import { type IpLocationDataResult, type IpLocationResult, Preconditions, sleep } from "@commutelive/common";
 import maxmind, { type CityResponse, type Reader } from "maxmind";
 import { getLogger } from "~/log";
 import { GetRouteGenerator } from "./get_route";
@@ -15,10 +15,7 @@ const log = getLogger("server/api/iplocation");
 let ipDb: null | Reader<CityResponse> = null;
 
 function getDb() {
-    if (ipDb == null) {
-        throw new Error("IP Geo database not loaded.");
-    }
-    return ipDb;
+    return Preconditions.checkExists(ipDb, "IP Geo database not loaded.");
 }
 
 function getYearAndMonth(date?: Date) {
