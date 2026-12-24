@@ -4,7 +4,6 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { parse } from "dotenv";
 import { defineConfig, type Plugin, type PluginOption } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { version } from "./package.json";
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -21,12 +20,12 @@ function htmlValues(): Plugin {
     const values: Record<string, string> = {
         API_HOST: env.API_URL ? new URL(env.API_URL).host : "",
         COMMIT_SHA: env.COMMIT_SHA ?? "",
+        COMMIT_SHA_SHORT: env.COMMIT_SHA?.slice(0, 7) ?? "",
         GMAPS_KEY: env.GMAPS_KEY ?? "",
         LINK_GITHUB: env.LINK_GITHUB ?? "",
         LINK_GITHUB_CLIENT: env.LINK_GITHUB_CLIENT ?? "",
         LINK_GITHUB_SERVER: env.LINK_GITHUB_SERVER ?? "",
         PWA_BASE_URL: env.PWA_BASE_URL ?? "",
-        VERSION: version,
         YEAR: String(new Date().getUTCFullYear()),
     };
     return {
