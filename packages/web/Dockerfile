@@ -30,11 +30,12 @@ COPY packages/common/src/ packages/common/src/
 RUN lerna --scope=*/common run build
 
 # Build web.
-COPY packages/web/.babelrc packages/web/
 COPY packages/web/.browserslistrc packages/web/
 COPY packages/web/.env packages/web/
 COPY packages/web/*.json packages/web/
 COPY packages/web/*.js packages/web/
+COPY packages/web/*.ts packages/web/
+COPY packages/web/index.html packages/web/
 COPY packages/web/src/ packages/web/src/
 RUN lerna --scope=*/web run build
 

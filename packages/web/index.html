@@ -7,22 +7,22 @@
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
     <meta content="utf-8" http-equiv="encoding">
     <meta name="msapplication-TileColor" content="#2e7699">
-    <meta name="msapplication-config" content="../assets/browserconfig.xml">
+    <meta name="msapplication-config" content="./src/assets/browserconfig.xml">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="description" content="Commute.live provides real-time tracking for buses, trains and ferries.">
-    <meta name="commit" content="<%= process.env.COMMIT_SHA || '' %>">
+    <meta name="commit" content="%COMMIT_SHA%">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="<%= process.env.PWA_BASE_URL %>">
+    <meta property="og:url" content="%PWA_BASE_URL%">
     <meta property="og:title" content="Commute.live">
     <meta property="og:description" content="Commute.live provides real-time tracking for buses, trains and ferries.">
-    <meta property="og:image" content="<%= process.env.PWA_BASE_URL %><%= require('../assets/open_graph_image.png').default %>">
-    <link rel="mask-icon" href="../assets/safari_pinned_tab.svg" color="#5bbad5">
-    <link rel="shortcut icon" href="../assets/icon_maskable_rounded.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icon_maskable_rounded_32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="../assets/icon_maskable_rounded_16.png">
+    <meta property="og:image" content="./src/assets/open_graph_image.png">
+    <link rel="mask-icon" href="./src/assets/safari_pinned_tab.svg" color="#5bbad5">
+    <link rel="shortcut icon" href="./src/assets/icon_maskable_rounded.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/icon_maskable_rounded_32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="./src/assets/icon_maskable_rounded_16.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
-    <link rel="canonical" href="<%= process.env.PWA_BASE_URL %>" />
-    <link rel="preconnect" href="https://<%= process.env.API_URL.split('/')[2] %>">
+    <link rel="canonical" href="%PWA_BASE_URL%" />
+    <link rel="preconnect" href="https://%API_HOST%">
     <script>
         // Callback for the Google Maps API.
         window.gmapsLoaded = new Promise(function (resolve) {
@@ -32,8 +32,11 @@
             };
         });
     </script>
-    <script defer src="https://maps.googleapis.com/maps/api/js?callback=gmapsLoadedResolve&key=<%= process.env.GMAPS_KEY %>"></script>
-    <%= htmlWebpackPlugin.tags.headTags %>
+    <script defer src="https://maps.googleapis.com/maps/api/js?callback=gmapsLoadedResolve&key=%GMAPS_KEY%"></script>
+    <meta name="apple-mobile-web-app-title" content="Commute.live">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <script type="module" src="./src/ts/index.ts"></script>
 </head>
 
 <body style="background-color: #17263c">
@@ -60,12 +63,10 @@
                 <div class="container">
                     <input id="search" type="search" autocorrect="off" autocomplete="off" spellcheck="false" required />
                     <label>Track a new route</label>
-                    <div id="results">
-                        <!-- List of routes that can be added -->
-                    </div>
-                    <div id="active">
-                        <!-- List of active routes -->
-                    </div>
+                    <!-- List of routes that can be added -->
+                    <div id="results"></div>
+                    <!-- List of active routes -->
+                    <div id="active"></div>
                 </div>
             </div>
             <div id="settings">
@@ -156,7 +157,7 @@
                 <section>
                     <h2>
                         Open Source
-                        <a class="float-right" href="<%= process.env.LINK_GITHUB %>" target="_blank" rel="noopener">
+                        <a class="float-right" href="%LINK_GITHUB%" target="_blank" rel="noopener">
                             <svg class="github inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 23.41">
                                 <path style="fill-rule: evenodd"
                                     d="M12,0A12,12,0,0,0,8.22,23.39c.6.11.82-.26.82-.58s0-1,0-2c-3.34.72-4-1.61-4-1.61A3.19,3.19,0,0,0,3.64,17.4c-1.08-.74.09-.73.09-.73a2.55,2.55,0,0,1,1.84,1.24,2.56,2.56,0,0,0,3.49,1,2.59,2.59,0,0,1,.76-1.61C7.15,17,4.35,16,4.35,11.37A4.63,4.63,0,0,1,5.59,8.15,4.28,4.28,0,0,1,5.71,5s1-.33,3.3,1.23a11.18,11.18,0,0,1,6,0C17.31,4.65,18.31,5,18.31,5a4.28,4.28,0,0,1,.12,3.17,4.63,4.63,0,0,1,1.23,3.22c0,4.61-2.8,5.63-5.47,5.92A2.88,2.88,0,0,1,15,19.52c0,1.6,0,2.89,0,3.29s.21.69.82.58A12,12,0,0,0,12,0Z" />
@@ -165,8 +166,8 @@
                     </h2>
                     <p>
                         Source code for both the
-                        <a href="<%= process.env.LINK_GITHUB_CLIENT %>" target="_blank" rel="noopener">client</a> (website) and the
-                        <a href="<%= process.env.LINK_GITHUB_SERVER %>" target="_blank" rel="noopener">server</a> is available on GitHub.
+                        <a href="%LINK_GITHUB_CLIENT%" target="_blank" rel="noopener">client</a> (website) and the
+                        <a href="%LINK_GITHUB_SERVER%" target="_blank" rel="noopener">server</a> is available on GitHub.
                     </p>
                     <p>
                         Ideas and contributions are very welcome, especially for anything design-related :)
@@ -193,8 +194,8 @@
                     </p>
                 </section>
                 <section class="footer">
-                    <span>&copy; Matt Moran (<%= new Date().getUTCFullYear() %>)</span>
-                    <span class="float-right">v<%= require('../../package.json').version %></span>
+                    <span>&copy; Matt Moran (%YEAR%)</span>
+                    <span class="float-right">v%VERSION%</span>
                 </section>
             </div>
         </div>
@@ -241,7 +242,6 @@
             </div>
         </div>
     </div>
-    <%= htmlWebpackPlugin.tags.bodyTags %>
 </body>
 
 </html>

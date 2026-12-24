@@ -1,6 +1,4 @@
 import "../scss/styles.scss";
-import "core-js/stable";
-import "regenerator-runtime/runtime";
 import "./error_reporting";
 
 import { createPromise, type LiveVehicle, Preconditions, sleep } from "@commutelive/common";
