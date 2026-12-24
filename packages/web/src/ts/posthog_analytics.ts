@@ -50,14 +50,18 @@ export class PostHogAnalytics implements Analytics {
                 disable_surveys: true,
             });
             return posthog;
+        }, (err: unknown) => {
+            // analytics is optional, so ignore the browser failing to fetch PostHog, e.g. offline
+            if (err instanceof TypeError) {
+                return undefined;
+            }
+            throw err;
         });
 
-        loading.catch(err => {
-            // analytics is optional, so ignore the chunk failing to load, e.g. while offline
-            if (!(err instanceof Error && err.name === "ChunkLoadError")) {
-                throw err;
-            }
+        return loading.catch((err: unknown) => {
+            // any other error is a bug, so report it, and leave analytics off rather than fail
+            reportError(err);
+            return undefined;
         });
-        return loading.catch(() => undefined);
     }
 }

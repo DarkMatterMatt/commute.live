@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PostHogAnalytics, type PostHogClient } from "../posthog_analytics";
 
 class FakePostHog implements PostHogClient {
@@ -12,6 +12,10 @@ function flushPromises(): Promise<void> {
 }
 
 describe("PostHogAnalytics", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it("sends events captured before PostHog loads once it has loaded", async () => {
         const posthog = new FakePostHog();
         const { promise, resolve } = Promise.withResolvers<PostHogClient>();
@@ -47,8 +51,7 @@ describe("PostHogAnalytics", () => {
     });
 
     it("drops events when the PostHog chunk fails to load", async () => {
-        const error = new Error("Loading chunk 123 failed.");
-        error.name = "ChunkLoadError";
+        const error = new TypeError("Failed to fetch dynamically imported module");
         const loadPostHog = vi.fn(() => Promise.reject(error));
         const analytics = new PostHogAnalytics({
             key: "phc_test",
@@ -61,5 +64,26 @@ describe("PostHogAnalytics", () => {
         await flushPromises();
 
         expect(loadPostHog).toHaveBeenCalledOnce();
+    });
+
+    it("reports an error from initialising PostHog and drops events", async () => {
+        const reportError = vi.fn<typeof globalThis.reportError>();
+        vi.stubGlobal("reportError", reportError);
+        const error = new Error("init failed");
+        const posthog = new FakePostHog();
+        posthog.init.mockImplementation(() => {
+            throw error;
+        });
+        const analytics = new PostHogAnalytics({
+            key: "phc_test",
+            host: "https://posthog.example.com",
+            loadPostHog: () => Promise.resolve(posthog),
+        });
+
+        analytics.captureEvent("route_added", { routeId: "NX1" });
+        await flushPromises();
+
+        expect(reportError).toHaveBeenCalledExactlyOnceWith(error);
+        expect(posthog.capture).not.toHaveBeenCalled();
     });
 });

@@ -1,0 +1,12 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2023"],
+        "types": ["node"],
+        "resolveJsonModule": true,
+        "noEmit": true
+    },
+    "include": ["vite.config.ts"]
+}
