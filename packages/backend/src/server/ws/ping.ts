@@ -1,4 +1,4 @@
-import { WebSocketRouteGenerator } from "./WebSocketRoute";
+import { WebSocketRouteGenerator } from "./websocket_route";
 
 export const pingRoute = new WebSocketRouteGenerator({
     name: "ping",

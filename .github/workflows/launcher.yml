@@ -44,7 +44,7 @@ jobs:
         id: check-changed
         if: '!inputs.force-all-changed'
         run: >
-          node .github/scripts/checkIfPackagesChanged.js
+          node .github/scripts/check_if_packages_changed.js
           ${{ github.token }}
           launcher.yml
           backend:@commutelive/backend
@@ -55,7 +55,7 @@ jobs:
   backend:
     needs: check-if-packages-changed
     if: inputs.force-all-changed || needs.check-if-packages-changed.outputs.backend
-    uses: ./.github/workflows/publish-backend.yml
+    uses: ./.github/workflows/publish_backend.yml
     permissions:
       contents: read
       packages: write
@@ -64,7 +64,7 @@ jobs:
   backend-docker-manager:
     needs: check-if-packages-changed
     if: inputs.force-all-changed || needs.check-if-packages-changed.outputs.backend-docker-manager
-    uses: ./.github/workflows/publish-backend-docker-manager.yml
+    uses: ./.github/workflows/publish_backend_docker_manager.yml
     permissions:
       contents: read
       packages: write
@@ -73,7 +73,7 @@ jobs:
   web:
     needs: check-if-packages-changed
     if: inputs.force-all-changed || needs.check-if-packages-changed.outputs.web
-    uses: ./.github/workflows/deploy-web.yml
+    uses: ./.github/workflows/deploy_web.yml
     permissions:
       # Push the built site to the gh-pages branch
       contents: write

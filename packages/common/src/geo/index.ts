@@ -1,3 +1,3 @@
 export * from "./line";
-export * from "./MercatorProjection";
+export * from "./mercator_projection";
 export * from "./point";

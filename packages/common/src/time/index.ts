@@ -1,3 +1,3 @@
 export * from "./sleep";
 export type * from "./time";
-export * from "./TimedMap";
+export * from "./timed_map";
