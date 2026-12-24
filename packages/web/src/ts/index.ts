@@ -3,7 +3,7 @@ import "core-js/stable";
 import "regenerator-runtime/runtime";
 import "./error_reporting";
 
-import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
+import { createPromise, type LiveVehicle, Preconditions, sleep } from "@commutelive/common";
 import type { Analytics } from "./analytics";
 import Api, { NetworkError } from "./api";
 import { ConsoleAnalytics } from "./console_analytics";
@@ -46,11 +46,7 @@ const state = new State({ analytics, api });
  */
 
 function getElementById(elementId: string): HTMLElement {
-    const element = document.getElementById(elementId);
-    if (element == null) {
-        throw new Error(`Element with id ${elementId} not found`);
-    }
-    return element;
+    return Preconditions.checkExists(document.getElementById(elementId), `Element with id ${elementId} not found`);
 }
 
 const $map = getElementById("map");

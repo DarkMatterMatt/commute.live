@@ -1,4 +1,4 @@
-import type { PromiseOr, RegionCode } from "@commutelive/common";
+import { Preconditions, type PromiseOr, type RegionCode } from "@commutelive/common";
 import type { HttpResponse } from "uWebSockets.js";
 import { md5 } from "~/helpers/";
 import type { DataSource, WebSocket } from "~/types";
@@ -74,9 +74,10 @@ export class GetRoute<
         this.requiresRegion = opts.requiresRegion;
         this.res = opts.res;
 
-        if (this.requiresRegion && !this.requiredParams.includes("region")) {
-            throw new Error("Region is required, but is missing from required parameters.");
-        }
+        Preconditions.assert(
+            !this.requiresRegion || this.requiredParams.includes("region"),
+            "Region is required, but is missing from required parameters.",
+        );
 
         this.res.onAborted(() => {
             this.aborted = true;

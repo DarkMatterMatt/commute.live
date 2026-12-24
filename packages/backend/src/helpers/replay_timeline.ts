@@ -1,4 +1,4 @@
-import type { PromiseOr } from "@commutelive/common";
+import { Preconditions, type PromiseOr } from "@commutelive/common";
 import { Queue } from "./queue";
 
 /**
@@ -18,10 +18,10 @@ export class ReplayTimeline<T> {
             this.list.poll();
 
             const [, id, cb] = next;
-            const currentCount = this.counter.get(id);
-            if (currentCount == null ) {
-                throw new Error(`ReplayTimeline: advanceTo: counter for ${id} is null`);
-            }
+            const currentCount = Preconditions.checkExists(
+                this.counter.get(id),
+                `ReplayTimeline: advanceTo: counter for ${id} is null`,
+            );
 
             if (currentCount > 1) {
                 this.counter.set(id, currentCount - 1);

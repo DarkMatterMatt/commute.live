@@ -1,4 +1,4 @@
-import type { Primitive } from "@commutelive/common";
+import { Preconditions, type Primitive } from "@commutelive/common";
 import { getLogger } from "~/log";
 import type { SqlDatabase } from "~/types";
 
@@ -35,9 +35,7 @@ export class SqlBatcher<T extends Primitive[]>{
         this.table = table;
         this.columns = columns;
 
-        if (db.readonly) {
-            throw new Error("Cannot use SqlBatcher with a readonly database");
-        }
+        Preconditions.assert(!db.readonly, "Cannot use SqlBatcher with a readonly database");
 
         if (SQLITE_MAX_VARIABLE_NUMBER != null) {
             this.maxVariables = SQLITE_MAX_VARIABLE_NUMBER;
