@@ -30,9 +30,9 @@ body {
 @import "./common";
 
 @media (max-width: 899px) {
-    @import "./0-899";
+    @import "./0_899";
 }
 
 @media (min-width: 900px) {
-    @import "./900-";
+    @import "./900_plus";
 }

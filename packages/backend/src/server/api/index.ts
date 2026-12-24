@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { generate204Route } from "./generate204";
-import { GetRouteGenerator, type GetRouteInitializeOpts } from "./GetRoute";
+import { GetRouteGenerator, type GetRouteInitializeOpts } from "./get_route";
 import { iplocationRoute } from "./iplocation";
 import { listRoute } from "./list";
 import { regionsRoute } from "./regions";

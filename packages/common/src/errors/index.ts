@@ -1,2 +1,2 @@
-export * as Preconditions from "./Preconditions";
-export * from "./UnreachableError";
+export * as Preconditions from "./preconditions";
+export * from "./unreachable_error";

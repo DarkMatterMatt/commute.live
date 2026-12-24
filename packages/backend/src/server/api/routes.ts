@@ -1,7 +1,7 @@
 import { type Id, type PartialRoutesDataResult, type RouteDataResult, UnreachableError } from "@commutelive/common";
 import { parseRegionalId } from "~/datasources/base/id";
-import { convertVehiclePosition } from "../transmission/vehicleUpdate";
-import { GetRouteGenerator } from "./GetRoute";
+import { convertVehiclePosition } from "../transmission/vehicle_update";
+import { GetRouteGenerator } from "./get_route";
 
 const validFields = [
     "id",
