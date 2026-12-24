@@ -14,6 +14,9 @@ const TEST_STYLES = `
     .gm-style-cc, .gm-style .gmnoprint, .gm-style .gm-control-active, .gm-style .gm-bundled-control,
     .gm-style a[href^="https://maps.google.com/maps"] { visibility: hidden !important; }
 
+    /* The notice Maps shows when it loads without an API key, as the tests do */
+    #map > div:has(.dismissButton) { display: none !important; }
+
     /* Show vehicles as just updated, as they would otherwise fade out over time */
     .html-marker > div { opacity: 1 !important; transition: none !important; }
 `;

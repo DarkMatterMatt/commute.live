@@ -43,7 +43,7 @@ The backend generates TypeScript from its `.proto` files, so you need `protoc` o
 
 ### Visual tests
 
-Screenshot tests in `packages/web/src/ts/tests/visual/` load the built web app in Chromium and compare it with the PNGs in `snapshots/`. API requests are answered from recorded fixtures, and Google's map tiles are swapped for plain tiles labelled with their zoom, x, y and corner coordinates, so a route or marker that moves shows against the labels. They need a Google Maps key that allows `http://localhost:8080` in `GMAPS_KEY` in `.env`:
+Screenshot tests in `packages/web/src/ts/tests/visual/` load the built web app in Chromium and compare it with the PNGs in `snapshots/`. API requests are answered from recorded fixtures, and Google's map tiles are swapped for plain tiles labelled with their zoom, x, y and corner coordinates, so a route or marker that moves shows against the labels. Maps loads without an API key, and the tests hide the notice it shows:
 
 ```bash
 npx nx run @commutelive/web:visual
