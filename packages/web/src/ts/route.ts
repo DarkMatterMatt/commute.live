@@ -1,18 +1,17 @@
 import { type Id, type LatLng, type LiveVehicle, Preconditions, type StrOrNull } from "@commutelive/common";
 import type Api from "./api";
-import type HtmlMarkerView from "./html_marker_view";
+import type { MapAdapter, MapPolyline } from "./map/map_adapter";
 import { createSnapPolyline, type ShapePoint, snapPositionAndBearing } from "./route_snapping";
 import type { MarkerType } from "./types";
 import VehicleMarker from "./vehicle_marker";
 
 interface RouteOptions {
-    map: google.maps.Map;
+    map: MapAdapter;
     type: Route["type"];
     color: string;
     active?: boolean;
     longName: Route["longName"];
     id: Route["id"];
-    markerView: HtmlMarkerView;
     markerType: MarkerType;
     shortName: Route["shortName"];
     animateMarkerPosition: boolean;
@@ -21,12 +20,10 @@ interface RouteOptions {
     api: Api;
 }
 
-type PolylineOrNull = google.maps.Polyline | null;
+type PolylineOrNull = MapPolyline | null;
 
 class Route {
-    private map: google.maps.Map;
-
-    private markerView: HtmlMarkerView | null = null;
+    private readonly map: MapAdapter;
 
     private readonly type: number;
 
@@ -77,7 +74,6 @@ class Route {
         this.longName = o.longName;
         this.id = o.id;
         this.markerType = o.markerType;
-        this.markerView = o.markerView;
         this.shortName = o.shortName;
         this.animateMarkerPosition = o.animateMarkerPosition;
         this.showTransitRoutes = o.showTransitRoutes;
@@ -108,9 +104,7 @@ class Route {
         if (marker == null) {
             return;
         }
-        if (this.markerView != null) {
-            this.markerView.removeMarker(marker);
-        }
+        this.map.markerView.removeMarker(marker);
         this.vehicleMarkers.delete(marker.getId());
         marker.destroy();
     }
@@ -141,9 +135,7 @@ class Route {
                 markerType: this.markerType,
             });
             this.vehicleMarkers.set(id, marker);
-            if (this.markerView != null) {
-                this.markerView.addMarker(marker);
-            }
+            this.map.markerView.addMarker(marker);
         }
 
         const { position, bearing } = this.snapPositionAndBearing(v.position, v.bearing ?? null, v.directionId ?? null);
@@ -161,8 +153,8 @@ class Route {
         }
         this.color = color;
 
-        this.polylines?.[2]?.setOptions({ strokeColor: color });
-        this.polylines?.[3]?.setOptions({ strokeColor: color });
+        this.polylines?.[2]?.setColor(color);
+        this.polylines?.[3]?.setColor(color);
         this.vehicleMarkers.forEach(m => m.setColor(color));
     }
 
@@ -179,31 +171,6 @@ class Route {
         this.vehicleMarkers.forEach(m => m.setAnimatePosition(animate));
     }
 
-    public setMap(map: google.maps.Map): void {
-        if (map === this.map) {
-            return;
-        }
-        this.map = map;
-
-        this.polylines?.forEach(p => p?.setMap(map));
-        if (this.markerView != null) {
-            this.markerView.setMap(map);
-        }
-    }
-
-    public setMarkerView(markerView: HtmlMarkerView): void {
-        if (markerView === this.markerView) {
-            return;
-        }
-        const oldMarkerView = this.markerView;
-        this.markerView = markerView;
-
-        if (oldMarkerView != null) {
-            this.vehicleMarkers.forEach(m => oldMarkerView.removeMarker(m));
-        }
-        this.vehicleMarkers.forEach(m => markerView.addMarker(m));
-    }
-
     public async setShowTransitRoutes(show: boolean): Promise<void> {
         if (!this.active || show === this.showTransitRoutes) {
             return;
@@ -214,7 +181,7 @@ class Route {
             await this.loadPolylines();
         }
         else {
-            this.polylines?.forEach(p => p?.setMap(null));
+            this.polylines?.forEach(p => p?.remove());
             this.polylines = null;
         }
     }
@@ -260,18 +227,18 @@ class Route {
         }
 
         if (this.showTransitRoutes && this.polylines == null) {
-            const strokeOpacity = 0.7;
+            const opacity = 0.7;
             const { map, color } = this;
             const [p0, p1] = this.snapPolylines;
 
             this.polylines = [
                 // background line, so the path isn't affected by the map colour
-                p0 && new google.maps.Polyline({ map, path: p0, strokeColor: "black" }),
-                p1 && new google.maps.Polyline({ map, path: p1, strokeColor: "white" }),
+                p0 && map.addPolyline({ path: p0, color: "black", opacity: undefined, zIndex: undefined }),
+                p1 && map.addPolyline({ path: p1, color: "white", opacity: undefined, zIndex: undefined }),
 
                 // route line, semi-transparent so it's obvious when they overlap
-                p0 && new google.maps.Polyline({ map, path: p0, strokeColor: color, strokeOpacity, zIndex: 11 }),
-                p1 && new google.maps.Polyline({ map, path: p1, strokeColor: color, strokeOpacity, zIndex: 12 }),
+                p0 && map.addPolyline({ path: p0, color, opacity, zIndex: 11 }),
+                p1 && map.addPolyline({ path: p1, color, opacity, zIndex: 12 }),
             ];
         }
     }
@@ -293,7 +260,7 @@ class Route {
         this.active = false;
         this.api.unsubscribe(this.id);
 
-        this.polylines?.forEach(p => p?.setMap(null));
+        this.polylines?.forEach(p => p?.remove());
         this.polylines = null;
 
         this.vehicleMarkers.forEach(m => this.removeVehicle(m));

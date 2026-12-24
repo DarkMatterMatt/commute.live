@@ -6,10 +6,9 @@ import type { Analytics } from "./analytics";
 import Api, { NetworkError } from "./api";
 import { ConsoleAnalytics } from "./console_analytics";
 import { largeScreen } from "./helpers";
-import HtmlMarkerView from "./html_marker_view";
-import { getTheme } from "./map_themes";
+import { loadMapLibrary } from "./map/load_map";
+import type { MapAdapter, MapOptions, MapTheme } from "./map/map_adapter";
 import { PostHogAnalytics } from "./posthog_analytics";
-import { render } from "./render";
 import Search from "./search";
 import { settings } from "./settings";
 import State from "./state";
@@ -178,8 +177,12 @@ function onGeolocationError(err: GeolocationPositionError) {
         hideError();
     }
 
-    // google failed to load
-    if (!await window.gmapsLoaded) {
+    let createMap: (options: MapOptions) => MapAdapter;
+    try {
+        createMap = await loadMapLibrary(process.env.GMAPS_KEY ?? "");
+    }
+    catch (e) {
+        console.error(e);
         showError("Google Maps failed to load, retrying in 5 seconds...");
         await sleep(5000);
         window.location.reload();
@@ -210,20 +213,15 @@ function onGeolocationError(err: GeolocationPositionError) {
      * Init
      */
 
-    const map = new google.maps.Map($map, {
-        center,
-        zoom,
-        streetViewControl: false,
-        mapTypeControl: false,
-        fullscreenControl: false,
-        backgroundColor: settings.getVal("darkMode") ? "#17263c" : undefined,
+    const getMapTheme = (): MapTheme => ({
+        darkMode: settings.getVal("darkMode"),
+        simpleFeatures: settings.getVal("simpleMapFeatures"),
     });
+
+    const map = createMap({ container: $map, center, zoom, theme: getMapTheme() });
     state.setMap(map);
     state.setActiveRegionsElem($activeRoutes);
     state.setActiveRegionAttributionsElem($activeRouteAttributions);
-
-    const markerView = new HtmlMarkerView(map);
-    state.setMarkerView(markerView);
 
     const search = new Search(state, api, $searchInput, $dropdownFilter);
 
@@ -231,14 +229,9 @@ function onGeolocationError(err: GeolocationPositionError) {
      * Add settings event listeners
      */
 
-    map.addListener("idle", () => {
+    map.onIdle(() => {
         const newCenter = map.getCenter();
-        const newZoom = map.getZoom();
-        if (newCenter == null || newZoom == null) {
-            // this should never happen
-            return;
-        }
-        state.save("map", [newCenter.lat(), newCenter.lng(), newZoom]);
+        state.save("map", [newCenter.lat, newCenter.lng, map.getZoom()]);
     });
 
     settings.getSetting("currentRegion").addChangeListener(s => search.setRegion(s));
@@ -254,14 +247,10 @@ function onGeolocationError(err: GeolocationPositionError) {
     settings.getSetting("hideAbout").addChangeListener(v => setClass($navAbout, "hide", v));
     settings.getSetting("showMenuToggle").addChangeListener(v => setClass($navShow, "hide-0-899", !v));
 
-    settings.getSetting("darkMode").addChangeListener(v => {
-        map.setOptions({ styles: getTheme(v, settings.getVal("simpleMapFeatures")) });
-    });
-    settings.getSetting("simpleMapFeatures").addChangeListener(v => {
-        map.setOptions({ styles: getTheme(settings.getVal("darkMode"), v) });
-    });
+    settings.getSetting("darkMode").addChangeListener(() => map.setTheme(getMapTheme()), false);
+    settings.getSetting("simpleMapFeatures").addChangeListener(() => map.setTheme(getMapTheme()), false);
 
-    settings.getSetting("showZoom").addChangeListener(b => map.setOptions({ zoomControl: b }));
+    settings.getSetting("showZoom").addChangeListener(b => map.setZoomControl(b));
 
     settings.getSetting("centerOnLocation").addChangeListener(centerOnLocation => {
         if (centerOnLocation) {
@@ -277,7 +266,7 @@ function onGeolocationError(err: GeolocationPositionError) {
     settings.getSetting("showLocation").addChangeListener(showLocation => {
         if (showLocation) {
             geoWatch = navigator.geolocation.watchPosition(
-                pos => render.showLocation(map, pos.coords),
+                pos => map.showLocation(pos.coords),
                 onGeolocationError,
                 { enableHighAccuracy: true },
             );
@@ -286,7 +275,7 @@ function onGeolocationError(err: GeolocationPositionError) {
             if (geoWatch != null) {
                 navigator.geolocation.clearWatch(geoWatch);
             }
-            render.showLocation(null, null);
+            map.showLocation(null);
         }
     });
 
