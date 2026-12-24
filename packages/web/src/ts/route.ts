@@ -1,14 +1,9 @@
-import { binarySearch, defaultProjection, getClosestLatLngOnPolyline, type Id, type LatLng, type LatLngPoint, type LiveVehicle, type StrOrNull } from "@commutelive/common";
+import type { Id, LatLng, LiveVehicle, StrOrNull } from "@commutelive/common";
 import type Api from "./api";
 import type HtmlMarkerView from "./html_marker_view";
+import { createSnapPolyline, type ShapePoint, snapPositionAndBearing } from "./route_snapping";
 import type { MarkerType } from "./types";
 import VehicleMarker from "./vehicle_marker";
-
-/** Snap location to route if within this many meters */
-const VEHICLE_SNAP_THRESHOLD = 50;
-
-/** Snap bearing to route if within this many degrees */
-const VEHICLE_SNAP_BEARING_THRESHOLD = 30;
 
 interface RouteOptions {
     map: google.maps.Map;
@@ -24,10 +19,6 @@ interface RouteOptions {
     showTransitRoutes: boolean;
     snapToRoute: boolean;
     api: Api;
-}
-
-interface ShapePoint extends LatLngPoint {
-    dist: number
 }
 
 type PolylineOrNull = google.maps.Polyline | null;
@@ -79,39 +70,6 @@ class Route {
         throw new Error("No longNames provided");
     }
 
-    private static findLatLngAtDist(snapPolyline: ShapePoint[], targetDist: number): LatLng {
-        if (targetDist < snapPolyline[0].dist) {
-            const [{ lat, lng }] = snapPolyline;
-            return { lat, lng };
-        }
-        if (targetDist > snapPolyline[snapPolyline.length - 1].dist) {
-            const { lat, lng } = snapPolyline[snapPolyline.length - 1];
-            return { lat, lng };
-        }
-
-        // search the shape for the target distance
-        const result = binarySearch(snapPolyline.map(p => p.dist), targetDist);
-        if (result.found !== -1) {
-            const { lat, lng } = snapPolyline[result.found];
-            return { lat, lng };
-        }
-
-        const below = snapPolyline[result.below];
-        const above = snapPolyline[result.above];
-        const fTo = (targetDist - below.dist) / (above.dist - below.dist);
-
-        // lat/lng can be linearly interpolated for small distances
-        return {
-            lat: below.lat + ((above.lat - below.lat) * fTo),
-            lng: below.lng + ((above.lng - below.lng) * fTo),
-        };
-    }
-
-    private static absDegreesBetweenBearings(b1: number, b2: number): number {
-        const diff = Math.abs(b1 - b2);
-        return Math.min(diff, 360 - diff);
-    }
-
     public constructor(o: RouteOptions) {
         this.map = o.map;
         this.type = o.type;
@@ -142,26 +100,7 @@ class Route {
             return { position, bearing };
         }
 
-        // snap position to route
-        const snapPosition = getClosestLatLngOnPolyline(snapPolyline, position);
-        const distance = defaultProjection.getDistBetweenLatLngs(position, snapPosition);
-        if (distance <= VEHICLE_SNAP_THRESHOLD) {
-            position = snapPosition;
-
-            const lastPointDist = snapPolyline[snapPosition.i - 1].dist;
-            const nextPointDist = snapPolyline[snapPosition.i].dist;
-            const dist = lastPointDist + ((nextPointDist - lastPointDist) * snapPosition.fTo);
-
-            // calculate bearing along route
-            const behind = Route.findLatLngAtDist(snapPolyline, dist - 10);
-            const ahead = Route.findLatLngAtDist(snapPolyline, dist + 20);
-            const snapBearing = defaultProjection.getBearingBetweenLatLngs(behind, ahead);
-            if (bearing == null
-                    || Route.absDegreesBetweenBearings(snapBearing, bearing) < VEHICLE_SNAP_BEARING_THRESHOLD) {
-                bearing = snapBearing;
-            }
-        }
-        return { position, bearing };
+        return snapPositionAndBearing(snapPolyline, position, bearing);
     }
 
     public removeVehicle(markerOrId: VehicleMarker | string): void {
@@ -320,19 +259,7 @@ class Route {
                     continue;
                 }
 
-                const snapPolyline: ShapePoint[] = [];
-                let dist = 0;
-                for (let i = 1; i < polyline.length; i++) {
-                    const p1 = polyline[i - 1];
-                    const p2 = polyline[i];
-                    dist += defaultProjection.getDistBetweenLatLngs(p1, p2);
-                    snapPolyline.push({
-                        ...p1,
-                        ...defaultProjection.fromLatLngToPoint(p1),
-                        dist,
-                    });
-                }
-                this.snapPolylines[directionId] = snapPolyline;
+                this.snapPolylines[directionId] = createSnapPolyline(polyline);
             }
         }
 
