@@ -1,7 +1,7 @@
 import { type RegionCode } from "@commutelive/common";
 import { jest } from "@jest/globals";
 import type { DataSource, WebSocket } from "~/types";
-import type { WebSocketRouteGenerator } from "../WebSocketRoute";
+import type { WebSocketRouteGenerator } from "../websocket_route";
 
 function setupMockWebSocket() {
     const subscriptions = new Set<string>();

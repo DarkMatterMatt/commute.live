@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 import Graceful from "node-graceful";
 import { type Config, loadConfig } from "~/config";
 import { checkForRealtimeUpdates, checkForStaticUpdates, getRegion, initialize as initializeRegions, mapRegionsSync, regions } from "~/datasources/";
-import { createThrottledReporter } from "~/errorReporting";
+import { createThrottledReporter } from "~/error_reporting";
 import { addErrorReporting, addFileLogging, getLogger } from "~/log";
 import { startServer } from "~/server/";
 import type { DataSource, TripDescriptor, TripUpdate, VehiclePosition } from "~/types/";

@@ -6,7 +6,7 @@ import { createGunzip } from "node:zlib";
 import { type IpLocationDataResult, type IpLocationResult, sleep } from "@commutelive/common";
 import maxmind, { type CityResponse, type Reader } from "maxmind";
 import { getLogger } from "~/log";
-import { GetRouteGenerator } from "./GetRoute";
+import { GetRouteGenerator } from "./get_route";
 
 const URL = "https://download.db-ip.com/free/dbip-city-lite-{{YEAR}}-{{MONTH}}.mmdb.gz";
 

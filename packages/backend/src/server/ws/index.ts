@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pingRoute } from "./ping";
 import { subscribeRoute } from "./subscribe";
 import { unsubscribeRoute } from "./unsubscribe";
-import { WebSocketRouteGenerator, type WebSocketRouteInitializeOpts } from "./WebSocketRoute";
+import { WebSocketRouteGenerator, type WebSocketRouteInitializeOpts } from "./websocket_route";
 
 export const defaultRoute = new WebSocketRouteGenerator({
     name: "default",

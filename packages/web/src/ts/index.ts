@@ -1,20 +1,20 @@
 import "../scss/styles.scss";
 import "core-js/stable";
 import "regenerator-runtime/runtime";
-import "./errorReporting";
+import "./error_reporting";
 
 import { createPromise, type LiveVehicle, sleep } from "@commutelive/common";
-import type { Analytics } from "./Analytics";
-import Api, { NetworkError } from "./Api";
-import { ConsoleAnalytics } from "./ConsoleAnalytics";
-import { largeScreen } from "./Helpers";
-import HtmlMarkerView from "./HtmlMarkerView";
-import { getTheme } from "./mapThemes";
-import { PostHogAnalytics } from "./PostHogAnalytics";
-import { render } from "./Render";
-import Search from "./Search";
-import { settings } from "./Settings";
-import State from "./State";
+import type { Analytics } from "./analytics";
+import Api, { NetworkError } from "./api";
+import { ConsoleAnalytics } from "./console_analytics";
+import { largeScreen } from "./helpers";
+import HtmlMarkerView from "./html_marker_view";
+import { getTheme } from "./map_themes";
+import { PostHogAnalytics } from "./posthog_analytics";
+import { render } from "./render";
+import Search from "./search";
+import { settings } from "./settings";
+import State from "./state";
 
 const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
 

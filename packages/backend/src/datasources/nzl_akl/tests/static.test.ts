@@ -73,7 +73,7 @@ describe("StaticData.checkForStaticUpdate", () => {
         // real API responses, trimmed to route 997 and school route S060-203
         const fixturesByUrl = new Map([
             [`${STATIC_API_URL}/routes`, "api_routes.json"],
-            [`${STATIC_API_URL}/routes/S060-203/trips`, "api_route_S060-203_trips.json"],
+            [`${STATIC_API_URL}/routes/S060-203/trips`, "api_route_s060_203_trips.json"],
         ]);
         const snapshotApi: QueryApi = async url => {
             const fixture = fixturesByUrl.get(url);

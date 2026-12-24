@@ -19,7 +19,7 @@
     "clean": "rimraf dist && npm run clean:proto",
     "clean:proto": "rimraf src/**/*.proto.ts",
     "clean:docker": "docker rm commute.live || echo",
-    "generate:proto": "node ./tools/generateProto.mjs protoc ../../node_modules/.bin/protoc-gen-ts_proto src/**/*.proto",
+    "generate:proto": "node ./tools/generate_proto.mjs protoc ../../node_modules/.bin/protoc-gen-ts_proto src/**/*.proto",
     "lint": "eslint --fix src && tsc --noEmit",
     "start": "node --experimental-loader ./dist/loader.js dist/index.js",
     "start:docker": "docker run --env-file ../../.env --name commute.live -dp 9001:9001 commute.live",

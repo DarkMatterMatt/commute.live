@@ -6,10 +6,10 @@ import { getStatus as getDataSourcesStatus, getMQTTForTripUpdates, getMQTTForVeh
 import { getLogger } from "~/log";
 import type { DataSource, TripUpdate, VehiclePosition, WebSocket, WSUserData } from "~/types";
 import apiRoutes, { defaultRoute as defaultApiRoute, initialize as initializeGetRoutes } from "./api/";
-import type { GetRouteInitializeOpts } from "./api/GetRoute";
+import type { GetRouteInitializeOpts } from "./api/get_route";
 import { convertTripUpdate, convertVehiclePosition } from "./transmission";
 import wsRoutes, { defaultRoute as defaultWsRoute, initialize as initializeWsRoutes } from "./ws/";
-import type { WebSocketRouteInitializeOpts } from "./ws/WebSocketRoute";
+import type { WebSocketRouteInitializeOpts } from "./ws/websocket_route";
 
 const WS_CODE_CLOSE_GOING_AWAY = 1001;
 

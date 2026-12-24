@@ -1,5 +1,5 @@
 import type { ListRoutesResult } from "@commutelive/common";
-import { GetRouteGenerator } from "./GetRoute";
+import { GetRouteGenerator } from "./get_route";
 
 export const listRoute = new GetRouteGenerator<["region"], [], ListRoutesResult>({
     name: "list",

@@ -1,5 +1,5 @@
 import { type PartialRegionsDataResult, type RegionCode, type RegionDataResult, UnreachableError } from "@commutelive/common";
-import { GetRouteGenerator } from "./GetRoute";
+import { GetRouteGenerator } from "./get_route";
 
 const validFields = [
     "code",
