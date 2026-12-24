@@ -4,6 +4,7 @@ import Pickr from "@simonwep/pickr";
 import { shouldUseLightText, SUGGESTED_COLORS } from "./colours";
 import { largeScreen } from "./helpers";
 import React from "./jsx_elem";
+import { toSimpleType } from "./transit_types";
 import type { MarkerType, SearchRoute } from "./types";
 
 const MAX_FILTER_RESULTS = 20;
@@ -166,63 +167,6 @@ class Render {
         this.locationAccuracy.setMap(map);
     }
 
-    private static toSimpleType(transitType: number): 2 | 3 | 4 {
-        // see https://developers.google.com/transit/gtfs/reference/extended-route-types
-        if (transitType === 0) {
-            // tram/light rail
-            return 2;
-        }
-        if (transitType === 1) {
-            // subway/underground rail
-            return 2;
-        }
-        if (transitType === 2 || transitType === 3 || transitType === 4) {
-            // already a simple type
-            return transitType;
-        }
-        if (transitType === 5) {
-            // cable tram
-            return 2;
-        }
-        if (transitType === 11) {
-            // trolleybus
-            return 3;
-        }
-        if (transitType === 12) {
-            // monorail
-            return 2;
-        }
-        if (100 <= transitType && transitType < 200) {
-            // rail
-            return 2;
-        }
-        if (200 <= transitType && transitType < 300) {
-            // coach
-            return 3;
-        }
-        if (400 <= transitType && transitType < 500) {
-            // urban railway
-            return 2;
-        }
-        if (700 <= transitType && transitType < 800) {
-            // bus
-            return 3;
-        }
-        if (800 <= transitType && transitType < 900) {
-            // trolleybus
-            return 3;
-        }
-        if (900 <= transitType && transitType < 1000) {
-            // tram
-            return 2;
-        }
-        if (1200 <= transitType && transitType < 1300) {
-            // ferry
-            return 4;
-        }
-        throw new Error(`Unknown transit type: ${transitType}`);
-    }
-
     private static createLocationIcon(): google.maps.Icon {
         const svg = `
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -250,7 +194,7 @@ class Render {
 
         let svg = "";
 
-        const simpleType = Render.toSimpleType(type);
+        const simpleType = toSimpleType(type);
         switch (simpleType) {
             case 3:
                 // bus
@@ -303,7 +247,7 @@ class Render {
                 );
             case "pointyCircle": {
                 let icon: string;
-                const simpleType = Render.toSimpleType(opts.transitType);
+                const simpleType = toSimpleType(opts.transitType);
                 switch (simpleType) {
                     case 3:
                         // bus
@@ -420,7 +364,7 @@ class Render {
         }
 
         let fill = "";
-        const simpleType = Render.toSimpleType(routeData.type);
+        const simpleType = toSimpleType(routeData.type);
         switch (simpleType) {
             case 3:
                 // bus
