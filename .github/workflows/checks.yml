@@ -89,13 +89,15 @@ jobs:
         run: npm ci --ignore-scripts
 
       # The tests answer the app's API requests from fixtures, so the API URLs are never called, and
-      # load Google Maps without an API key
+      # load Google Maps without an API key. A fixed commit SHA keeps the About footer's commit
+      # link in the screenshots without changing them on every commit.
       - name: Create .env
         run: |
           {
             echo "API_URL=https://api.example.com/v3/"
             echo "WS_URL=wss://api.example.com/v3/websocket"
             echo "PWA_BASE_URL=https://example.com/"
+            echo "COMMIT_SHA=badc0debadc0debadc0debadc0debadc0debadc0"
           } > .env
 
       - name: Visual tests
