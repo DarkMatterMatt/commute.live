@@ -1,10 +1,18 @@
-import type { PostHog } from "posthog-js";
+import type { PostHog, PostHogConfig } from "posthog-js";
 import type { Analytics, EventProperties } from "./analytics";
+
+/**
+ * The parts of PostHog that are used here.
+ */
+export interface PostHogClient {
+    init: (token: string, config: Partial<PostHogConfig>) => void;
+    capture: PostHog["capture"];
+}
 
 interface PostHogAnalyticsOpts {
     key: string;
     host: string;
-    loadPostHog: () => Promise<PostHog>;
+    loadPostHog: () => Promise<PostHogClient>;
 }
 
 /**
@@ -14,7 +22,7 @@ export class PostHogAnalytics implements Analytics {
     /**
      * Resolves to PostHog once it has loaded, or to undefined if it failed to load.
      */
-    private readonly posthogLoaded: Promise<PostHog | undefined>;
+    private readonly posthogLoaded: Promise<PostHogClient | undefined>;
 
     public constructor(
         private readonly opts: PostHogAnalyticsOpts,
@@ -29,7 +37,7 @@ export class PostHogAnalytics implements Analytics {
         void this.posthogLoaded.then(posthog => posthog?.capture(event, properties));
     }
 
-    private load(): Promise<PostHog | undefined> {
+    private load(): Promise<PostHogClient | undefined> {
         const { key, host } = this.opts;
         const loading = this.opts.loadPostHog().then(posthog => {
             posthog.init(key, {
