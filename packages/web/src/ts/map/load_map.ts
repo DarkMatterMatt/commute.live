@@ -7,7 +7,7 @@ export async function loadMapLibrary(googleMapsKey: string): Promise<(options: M
     return options => new GoogleMapAdapter(options);
 }
 
-const GOOGLE_MAPS_CALLBACK = "commuteLiveGoogleMapsLoaded";
+const GOOGLE_MAPS_CALLBACK = "googleMapsLoaded";
 
 type Window_ = Window & { [GOOGLE_MAPS_CALLBACK]?: () => void };
 
@@ -16,7 +16,7 @@ function loadGoogleMapsApi(key: string): Promise<void> {
 
     return new Promise((resolve, reject) => {
         window_[GOOGLE_MAPS_CALLBACK] = () => {
-            delete window_[GOOGLE_MAPS_CALLBACK];
+            window_[GOOGLE_MAPS_CALLBACK] = undefined;
             resolve();
         };
 
@@ -25,7 +25,7 @@ function loadGoogleMapsApi(key: string): Promise<void> {
         script.src = `https://maps.googleapis.com/maps/api/js?${params}`;
         script.async = true;
         script.addEventListener("error", () => {
-            delete window_[GOOGLE_MAPS_CALLBACK];
+            window_[GOOGLE_MAPS_CALLBACK] = undefined;
             reject(new Error("Google Maps failed to load"));
         });
         document.head.appendChild(script);
