@@ -38,11 +38,10 @@ export interface MapView {
     readonly markerView: MarkerView;
 
     getCenter(): LatLng;
-    getZoom(): number;
     panTo(position: LatLng): void;
 
     /** Calls the listener after the map stops moving. */
-    onIdle(listener: () => void): void;
+    onIdle(listener: (center: LatLng, zoom: number) => void): void;
 
     setTheme(theme: MapTheme): void;
     setZoomControl(visible: boolean): void;

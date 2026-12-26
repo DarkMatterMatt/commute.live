@@ -229,9 +229,8 @@ function onGeolocationError(err: GeolocationPositionError) {
      * Add settings event listeners
      */
 
-    map.onIdle(() => {
-        const newCenter = map.getCenter();
-        state.save("map", [newCenter.lat, newCenter.lng, map.getZoom()]);
+    map.onIdle((center, zoom) => {
+        state.save("map", [center.lat, center.lng, zoom]);
     });
 
     settings.getSetting("currentRegion").addChangeListener(s => search.setRegion(s));

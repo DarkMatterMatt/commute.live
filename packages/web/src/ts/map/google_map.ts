@@ -6,7 +6,6 @@ import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from
 const DARK_BACKGROUND = "#17263c";
 const LOCATION_COLOR = "#4286f5";
 
-/** Draws the map with the Google Maps JavaScript API, which must already be loaded. */
 export class GoogleMapAdapter implements MapView {
     public readonly markerView: HtmlMarkerView;
 
@@ -33,18 +32,16 @@ export class GoogleMapAdapter implements MapView {
         return Preconditions.checkExists(this.map.getCenter()).toJSON();
     }
 
-    public getZoom(): number {
-        return Preconditions.checkExists(this.map.getZoom());
-    }
-
     public panTo(position: LatLng): void {
         this.map.panTo(position);
     }
 
-    public onIdle(listener: () => void): void {
+    public onIdle(listener: (center: LatLng, zoom: number) => void): void {
         this.map.addListener("idle", () => {
-            if (this.map.getCenter() != null && this.map.getZoom() != null) {
-                listener();
+            const center = this.map.getCenter();
+            const zoom = this.map.getZoom();
+            if (center != null && zoom != null) {
+                listener(center.toJSON(), zoom);
             }
         });
     }
