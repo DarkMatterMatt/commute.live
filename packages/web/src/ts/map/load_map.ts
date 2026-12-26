@@ -1,10 +1,21 @@
-import type { MapOptions, MapView } from "./map";
+import type { MapOptions, MapProvider, MapView } from "./map";
 
-export async function loadMapLibrary(googleMapsKey: string): Promise<(options: MapOptions) => MapView> {
-    await loadGoogleMapsApi(googleMapsKey);
-    // HtmlMarkerView extends a Google Maps class, so it can only be imported after the API loads
-    const { GoogleMapAdapter } = await import("./google_map");
-    return options => new GoogleMapAdapter(options);
+export async function loadMapLibrary(
+    provider: MapProvider,
+    googleMapsKey: string,
+): Promise<(options: MapOptions) => MapView> {
+    switch (provider) {
+        case "google": {
+            await loadGoogleMapsApi(googleMapsKey);
+            // HtmlMarkerView extends a Google Maps class, so import it after the API loads
+            const { GoogleMapAdapter } = await import("./google_map");
+            return options => new GoogleMapAdapter(options);
+        }
+        case "maplibre": {
+            const { MapLibreMapAdapter } = await import("./maplibre_map");
+            return options => new MapLibreMapAdapter(options);
+        }
+    }
 }
 
 const GOOGLE_MAPS_CALLBACK = "googleMapsLoaded";

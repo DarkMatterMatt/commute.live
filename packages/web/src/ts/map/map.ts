@@ -1,6 +1,14 @@
 import type { LatLng } from "@commutelive/common";
 import type HtmlMarker from "../html_marker";
 
+const MAP_PROVIDERS = ["google", "maplibre"] as const;
+
+export type MapProvider = typeof MAP_PROVIDERS[number];
+
+export function isMapProvider(value: unknown): value is MapProvider {
+    return MAP_PROVIDERS.some(p => p === value);
+}
+
 export interface MapTheme {
     darkMode: boolean;
     /** Hides points of interest and other clutter. */
@@ -10,6 +18,7 @@ export interface MapTheme {
 export interface MapOptions {
     container: HTMLElement;
     center: LatLng;
+    /** On Google's scale, which the saved state uses. */
     zoom: number;
     theme: MapTheme;
 }
@@ -40,7 +49,7 @@ export interface MapView {
     getCenter(): LatLng;
     panTo(position: LatLng): void;
 
-    /** Calls the listener after the map stops moving. */
+    /** Calls the listener after the map stops moving, with the zoom on Google's scale, which the saved state uses. */
     onIdle(listener: (center: LatLng, zoom: number) => void): void;
 
     setTheme(theme: MapTheme): void;

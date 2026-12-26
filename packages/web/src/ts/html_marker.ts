@@ -91,7 +91,24 @@ export default class HtmlMarker {
 
         this.elem.style.opacity = `${this.opacity}`;
 
-        const coords = fromLatLngToDivPixel(this.position);
+        this.setRootPosition(fromLatLngToDivPixel(this.position));
+    }
+
+    /**
+     * Moves the marker to its position without animation, for when the map moves, and leaves its
+     * size and opacity alone.
+     */
+    public reposition(): void {
+        const fromLatLngToDivPixel = this.fromLatLngToDivPixelProvider();
+        if (this.root.parentNode == null || this.position == null || fromLatLngToDivPixel == null) {
+            return;
+        }
+        this.root.style.transition = "";
+        this.root.style.transitionProperty = "";
+        this.setRootPosition(fromLatLngToDivPixel(this.position));
+    }
+
+    private setRootPosition(coords: Point): void {
         this.root.style.left = `${coords.x - this.anchorPoint.x}px`;
         this.root.style.top = `${coords.y - this.anchorPoint.y}px`;
     }
