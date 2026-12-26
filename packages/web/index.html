@@ -23,16 +23,6 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
     <link rel="canonical" href="%PWA_BASE_URL%" />
     <link rel="preconnect" href="https://%API_HOST%">
-    <script>
-        // Callback for the Google Maps API.
-        window.gmapsLoaded = new Promise(function (resolve) {
-            window.gmapsLoadedResolve = function () {
-                resolve(google != null);
-                delete window.gmapsLoadedResolve;
-            };
-        });
-    </script>
-    <script defer src="https://maps.googleapis.com/maps/api/js?callback=gmapsLoadedResolve&key=%GMAPS_KEY%"></script>
     <meta name="apple-mobile-web-app-title" content="Commute.live">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -54,7 +44,6 @@
         </svg>
     </div>
     <div id="map" class="active">
-        <!-- Google Maps -->
     </div>
     <div id="main">
         <div id="content">

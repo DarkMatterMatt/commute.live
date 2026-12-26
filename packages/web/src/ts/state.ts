@@ -3,7 +3,7 @@ import type { Analytics } from "./analytics";
 import type Api from "./api";
 import { getNewColor } from "./colours";
 import { localStorageEnabled } from "./helpers";
-import type HtmlMarkerView from "./html_marker_view";
+import type { MapView } from "./map/map";
 import Render, { render } from "./render";
 import Route from "./route";
 import { settings } from "./settings";
@@ -20,9 +20,7 @@ class State {
     /** Is the user's first visit (i.e. user has never modified the default routes & settings). */
     private bIsFirstVisit = true;
 
-    private map: google.maps.Map | null = null;
-
-    private markerView: HtmlMarkerView | null = null;
+    private map: MapView | null = null;
 
     private routes = new Map<Id, Route>();
 
@@ -32,15 +30,9 @@ class State {
         private readonly opts: StateOpts,
     ) {}
 
-    public setMap(map: google.maps.Map): State {
+    public setMap(map: MapView): State {
+        Preconditions.assert(this.routes.size === 0, "The map must be set before routes are loaded");
         this.map = map;
-        this.routes.forEach(r => r.setMap(map));
-        return this;
-    }
-
-    public setMarkerView(markerView: HtmlMarkerView): State {
-        this.markerView = markerView;
-        this.routes.forEach(r => r.setMarkerView(markerView));
         return this;
     }
 
@@ -86,7 +78,6 @@ class State {
         const markerType = settings.getVal("markerType");
 
         const map = Preconditions.checkExists(this.map, "Map is not set");
-        const markerView = Preconditions.checkExists(this.markerView, "MarkerView is not set");
 
         const activeAndColorMap = new Map(routes.map(([id, active, color]) => [id, [active, color] as const]));
         const foundRoutes = await this.opts.api.queryRoutes(
@@ -123,7 +114,6 @@ class State {
                 color,
                 type,
                 map,
-                markerView,
                 markerType,
                 snapToRoute,
                 api: this.opts.api,
@@ -259,7 +249,6 @@ class State {
 
     public async activateRoute({ region: regionCode, id, shortName, longName, type }: SearchRoute): Promise<void> {
         const map = Preconditions.checkExists(this.map);
-        const markerView = Preconditions.checkExists(this.markerView);
         const region = await this.opts.api.queryRegion(regionCode);
 
         let route = this.routes.get(id);
@@ -279,7 +268,6 @@ class State {
                 type,
                 color: this.getNewColor(),
                 map,
-                markerView,
                 markerType,
                 snapToRoute,
                 api: this.opts.api,
@@ -317,9 +305,7 @@ class State {
     }
 
     public getMapCenter(): LatLng {
-        const map = Preconditions.checkExists(this.map);
-        const center = Preconditions.checkExists(map.getCenter());
-        return { lat: center.lat(), lng: center.lng() };
+        return Preconditions.checkExists(this.map).getCenter();
     }
 
     public async getClosestRegion(pos: LatLng): Promise<RegionDataResult> {

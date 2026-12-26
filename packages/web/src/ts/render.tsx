@@ -29,10 +29,6 @@ interface TransitIconOptions {
 let instance: Render | null = null;
 
 class Render {
-    private locationCenter: google.maps.Marker | null = null;
-
-    private locationAccuracy: google.maps.Circle | null = null;
-
     private searchResultCache = new Map<Id, HTMLDivElement>();
 
     private $activeRegionsContainer: HTMLElement = document.createElement("div");
@@ -131,55 +127,6 @@ class Render {
         if ($region != null && $region.childElementCount <= 1) { // 1 because of the region header
             this.removeActiveRegion(region);
         }
-    }
-
-    public showLocation(map: google.maps.Map | null, coords: GeolocationCoordinates | null): void {
-        if (map == null || coords == null) {
-            if (this.locationCenter != null) {
-                this.locationCenter.setMap(null);
-            }
-            if (this.locationAccuracy != null) {
-                this.locationAccuracy.setMap(null);
-            }
-            return;
-        }
-
-        if (this.locationCenter == null) {
-            this.locationCenter = new google.maps.Marker({
-                icon: Render.createLocationIcon(),
-                zIndex: 100,
-            });
-        }
-        if (this.locationAccuracy == null) {
-            this.locationAccuracy = new google.maps.Circle({
-                fillColor: "#4286f5",
-                fillOpacity: 0.2,
-                strokeColor: "#4286f5",
-                strokeWeight: 0.5,
-            });
-        }
-        const pos = new google.maps.LatLng(coords.latitude, coords.longitude);
-
-        this.locationCenter.setPosition(pos);
-        this.locationCenter.setMap(map);
-        this.locationAccuracy.setRadius(coords.accuracy);
-        this.locationAccuracy.setCenter(pos);
-        this.locationAccuracy.setMap(map);
-    }
-
-    private static createLocationIcon(): google.maps.Icon {
-        const svg = `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="12" style="fill: #fff"/>
-                <circle cx="12" cy="12" r="10.5" style="fill: #4286f5"/>
-            </svg>
-        `;
-
-        return {
-            url: `data:image/svg+xml;utf8,${svg.replace(/\s+/g, " ").replace(/#/g, "%23")}`,
-            scaledSize: new google.maps.Size(12, 12),
-            anchor: new google.maps.Point(6, 6),
-        };
     }
 
     private static createTransitIconUrl(options: TransitIconOptions): string {
