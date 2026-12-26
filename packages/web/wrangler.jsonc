@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "commute-live-web",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Only static files and no Worker script, so every request is free
+  "assets": {
+    // Keep the default html_handling: "none" makes / return a 404
+    "directory": "./dist"
+  }
+}
