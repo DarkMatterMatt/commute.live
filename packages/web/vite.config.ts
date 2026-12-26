@@ -114,6 +114,9 @@ export default defineConfig(({ command }) => {
             },
         },
         build: {
+            rolldownOptions: {
+                input: { index: fromHere("index.html"), offline: fromHere("offline.html") },
+            },
             // keep icons and other assets as files rather than data URLs
             assetsInlineLimit: 0,
             sourcemap: env.SENTRY_AUTH_TOKEN ? "hidden" : false,

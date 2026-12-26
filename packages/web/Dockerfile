@@ -35,8 +35,7 @@ COPY packages/web/.env packages/web/
 COPY packages/web/*.json packages/web/
 COPY packages/web/*.js packages/web/
 COPY packages/web/*.ts packages/web/
-COPY packages/web/index.html packages/web/
-COPY packages/web/public/ packages/web/public/
+COPY packages/web/*.html packages/web/
 COPY packages/web/src/ packages/web/src/
 RUN lerna --scope=*/web run build
 
