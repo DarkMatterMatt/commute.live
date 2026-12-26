@@ -46,6 +46,20 @@ function cname(baseUrl: string): Plugin {
     };
 }
 
+/** Writes version.json, which open tabs poll to find out a newer version is deployed. */
+function versionFile(sha: string): Plugin {
+    return {
+        name: "commutelive-version",
+        generateBundle() {
+            this.emitFile({
+                type: "asset",
+                fileName: "version.json",
+                source: JSON.stringify({ sha, publishedAt: Date.now() }),
+            });
+        },
+    };
+}
+
 /**
  * Creates the Sentry release for this build, marks it deployed and uploads hidden source maps,
  * when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set. The source maps are deleted from
@@ -144,10 +158,23 @@ export default defineConfig(({ command }) => {
                 workbox: {
                     // the Sentry plugin deletes the app's hidden source maps, but not these
                     sourcemap: false,
-                    globPatterns: ["**/*.{js,css,html,ico,png,svg,xml}"],
+                    skipWaiting: true,
+                    clientsClaim: true,
+                    // no html except the offline page: navigations always go to the network
+                    globPatterns: ["**/*.{js,css,ico,png,svg,xml}", "offline.html"],
+                    globIgnores: ["version.json"],
+                    navigateFallback: null,
+                    runtimeCaching: [
+                        { urlPattern: ({ url }) => url.pathname.endsWith("/version.json"), handler: "NetworkOnly" },
+                        {
+                            urlPattern: ({ request }) => request.mode === "navigate",
+                            handler: "NetworkOnly",
+                            options: { precacheFallback: { fallbackURL: "offline.html" } },
+                        },
+                    ],
                 },
             }),
-            ...(isBuild ? [cname(pwaBaseUrl ?? "")] : []),
+            ...(isBuild ? [cname(pwaBaseUrl ?? ""), versionFile(env.COMMIT_SHA ?? "")] : []),
             sentryPlugins(),
         ],
     };
