@@ -6,7 +6,7 @@ import { localStorageEnabled } from "./helpers";
 import type { MapView } from "./map/map";
 import Render, { render } from "./render";
 import Route from "./route";
-import { settings } from "./settings";
+import { settings, type SettingsType } from "./settings";
 import { migrateState, type ParsedState, STATE_VERSION } from "./state_migration";
 import { readState, writeState } from "./state_storage";
 import type { SearchRoute } from "./types";
@@ -161,10 +161,19 @@ class State {
         };
     }
 
-    public async load() {
+    private static readSavedState() {
         const getStorage = () => (localStorageEnabled() ? localStorage : undefined);
-        const { data, source: dataSource } = readState(window.location.hash, getStorage);
-        const parsedState = migrateState(data);
+        const { data, source } = readState(window.location.hash, getStorage);
+        return { parsedState: migrateState(data), dataSource: source };
+    }
+
+    /** Reads a saved setting without loading the state, or undefined on a first visit. */
+    public readSavedSetting<N extends keyof SettingsType>(name: N): SettingsType[N] {
+        return State.readSavedState().parsedState?.settings[name];
+    }
+
+    public async load() {
+        const { parsedState, dataSource } = State.readSavedState();
         this.bIsFirstVisit = parsedState == null;
 
         const state = parsedState == null ? await this.getFirstVisitState() : parsedState;

@@ -1,5 +1,6 @@
 import type { RegionCode } from "@commutelive/common";
 import type Api from "./api";
+import type { MapProvider } from "./map/map";
 import { BooleanSetting, StringSetting } from "./setting";
 import type { MarkerType } from "./types";
 
@@ -13,6 +14,7 @@ const SETTINGS = [
     new StringSetting<"currentRegion", "SMART" | RegionCode>("currentRegion", $currentRegion),
     new BooleanSetting("darkMode", getInput("sw-dark-mode")),
     new BooleanSetting("simpleMapFeatures", getInput("sw-simple-map-features")),
+    new StringSetting<"mapProvider", MapProvider>("mapProvider", getInput("s-map-provider")),
     new BooleanSetting("hideAbout", getInput("sw-hide-about")),
     new BooleanSetting("showMenuToggle", getInput("sw-show-menu-toggle")),
     new BooleanSetting("showLocation", getInput("sw-show-location")),

@@ -144,7 +144,8 @@ export default defineConfig(({ command }) => {
                 workbox: {
                     // the Sentry plugin deletes the app's hidden source maps, but not these
                     sourcemap: false,
-                    globPatterns: ["**/*.{js,css,html,ico,png,svg,xml}"],
+                    // mjs for MapLibre's worker
+                    globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,xml}"],
                 },
             }),
             ...(isBuild ? [cname(pwaBaseUrl ?? "")] : []),

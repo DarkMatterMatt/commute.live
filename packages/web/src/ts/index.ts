@@ -7,7 +7,7 @@ import Api, { NetworkError } from "./api";
 import { ConsoleAnalytics } from "./console_analytics";
 import { largeScreen } from "./helpers";
 import { loadMapLibrary } from "./map/load_map";
-import type { MapOptions, MapTheme, MapView } from "./map/map";
+import { isMapProvider, type MapOptions, type MapTheme, type MapView } from "./map/map";
 import { PostHogAnalytics } from "./posthog_analytics";
 import Search from "./search";
 import { settings } from "./settings";
@@ -177,13 +177,17 @@ function onGeolocationError(err: GeolocationPositionError) {
         hideError();
     }
 
+    const savedMapProvider = state.readSavedSetting("mapProvider");
+    const mapProvider = isMapProvider(savedMapProvider)
+        ? savedMapProvider
+        : settings.getSetting("mapProvider").defaultValue;
     let createMap: (options: MapOptions) => MapView;
     try {
-        createMap = await loadMapLibrary(process.env.GMAPS_KEY ?? "");
+        createMap = await loadMapLibrary(mapProvider, process.env.GMAPS_KEY ?? "");
     }
     catch (e) {
         console.error(e);
-        showError("Google Maps failed to load, retrying in 5 seconds...");
+        showError("The map failed to load, retrying in 5 seconds...");
         await sleep(5000);
         window.location.reload();
         return;
@@ -218,7 +222,22 @@ function onGeolocationError(err: GeolocationPositionError) {
         simpleFeatures: settings.getVal("simpleMapFeatures"),
     });
 
-    const map = createMap({ container: $map, center, zoom, theme: getMapTheme() });
+    settings.setVal("mapProvider", mapProvider);
+
+    let map: MapView;
+    try {
+        map = createMap({ container: $map, center, zoom, theme: getMapTheme() });
+    }
+    catch (e) {
+        if (mapProvider === "google") {
+            throw e;
+        }
+        // MapLibre needs WebGL2, which some devices don't have
+        console.error(e);
+        settings.setVal("mapProvider", "google");
+        window.location.reload();
+        return;
+    }
     state.setMap(map);
     state.setActiveRegionsElem($activeRoutes);
     state.setActiveRegionAttributionsElem($activeRouteAttributions);
@@ -228,6 +247,8 @@ function onGeolocationError(err: GeolocationPositionError) {
     /*
      * Add settings event listeners
      */
+
+    settings.getSetting("mapProvider").addChangeListener(() => window.location.reload(), false);
 
     map.onIdle((center, zoom) => {
         state.save("map", [center.lat, center.lng, zoom]);
