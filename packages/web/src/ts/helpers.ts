@@ -87,3 +87,8 @@ export function queue(cb: (...cbArgs: any[]) => void, ...args: any[]): void {
 export function triggerReflow(elem: HTMLElement): void {
     elem.offsetHeight;
 }
+
+/** The longitude, moved by whole turns around the world, nearest the reference longitude. */
+export function nearestLng(lng: number, referenceLng: number): number {
+    return lng + (360 * Math.round((referenceLng - lng) / 360));
+}

@@ -14,6 +14,12 @@ declare module "*.png" {
     export default content;
 }
 
+// Vite serves a file imported with ?url and returns its URL
+declare module "*?url" {
+    const url: string;
+    export default url;
+}
+
 declare module "*.svg" {
     const content: any;
     export default content;

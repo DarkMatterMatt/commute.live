@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Point } from "../geometry";
 import VehicleMarker from "../vehicle_marker";
 
 const NOW = new Date("2026-12-22T09:00:00Z").getTime();
@@ -89,5 +90,18 @@ describe("VehicleMarker", () => {
         // the fade starts two animation frames later, when the data is a few milliseconds older
         expect(Number.parseInt(icon.style.transitionDelay, 10)).toBeCloseTo(20_000, -2);
         expect(icon.style.opacity).toBe("0.3");
+    });
+
+    it("keeps fading when the map moves the marker", () => {
+        const marker = createMarker();
+        document.createElement("div").append(marker.getRootElement());
+        marker.setFromLatLngToDivPixelProvider(() => () => new Point({ x: 0, y: 0 }));
+        marker.onAdd();
+        marker.updateLiveData({ position: POSITION, lastUpdated: NOW - 10_000, bearing: 90 });
+        vi.advanceTimersByTime(100);
+
+        marker.reposition();
+
+        expect(marker.getHtmlElement().style.opacity).toBe("0.3");
     });
 });
