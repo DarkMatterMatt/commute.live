@@ -34,7 +34,7 @@ export interface MarkerView {
     removeMarker(marker: HtmlMarker): void;
 }
 
-export interface MapAdapter {
+export interface Map {
     readonly markerView: MarkerView;
 
     getCenter(): LatLng;

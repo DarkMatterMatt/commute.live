@@ -7,7 +7,7 @@ import Api, { NetworkError } from "./api";
 import { ConsoleAnalytics } from "./console_analytics";
 import { largeScreen } from "./helpers";
 import { loadMapLibrary } from "./map/load_map";
-import type { MapAdapter, MapOptions, MapTheme } from "./map/map_adapter";
+import type { Map, MapOptions, MapTheme } from "./map/map";
 import { PostHogAnalytics } from "./posthog_analytics";
 import Search from "./search";
 import { settings } from "./settings";
@@ -177,7 +177,7 @@ function onGeolocationError(err: GeolocationPositionError) {
         hideError();
     }
 
-    let createMap: (options: MapOptions) => MapAdapter;
+    let createMap: (options: MapOptions) => Map;
     try {
         createMap = await loadMapLibrary(process.env.GMAPS_KEY ?? "");
     }

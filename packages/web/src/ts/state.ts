@@ -3,7 +3,7 @@ import type { Analytics } from "./analytics";
 import type Api from "./api";
 import { getNewColor } from "./colours";
 import { localStorageEnabled } from "./helpers";
-import type { MapAdapter } from "./map/map_adapter";
+import type * as maps from "./map/map";
 import Render, { render } from "./render";
 import Route from "./route";
 import { settings } from "./settings";
@@ -20,7 +20,7 @@ class State {
     /** Is the user's first visit (i.e. user has never modified the default routes & settings). */
     private bIsFirstVisit = true;
 
-    private map: MapAdapter | null = null;
+    private map: maps.Map | null = null;
 
     private routes = new Map<Id, Route>();
 
@@ -30,7 +30,7 @@ class State {
         private readonly opts: StateOpts,
     ) {}
 
-    public setMap(map: MapAdapter): State {
+    public setMap(map: maps.Map): State {
         Preconditions.assert(this.routes.size === 0, "The map must be set before routes are loaded");
         this.map = map;
         return this;

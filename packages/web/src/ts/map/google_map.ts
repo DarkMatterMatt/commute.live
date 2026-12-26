@@ -1,13 +1,13 @@
 import { type LatLng, Preconditions } from "@commutelive/common";
 import HtmlMarkerView from "../html_marker_view";
 import { getTheme } from "../map_themes";
-import type { MapAdapter, MapOptions, MapPolyline, MapTheme, PolylineOptions } from "./map_adapter";
+import type { Map, MapOptions, MapPolyline, MapTheme, PolylineOptions } from "./map";
 
 const DARK_BACKGROUND = "#17263c";
 const LOCATION_COLOR = "#4286f5";
 
 /** Draws the map with the Google Maps JavaScript API, which must already be loaded. */
-export class GoogleMapAdapter implements MapAdapter {
+export class GoogleMapAdapter implements Map {
     public readonly markerView: HtmlMarkerView;
 
     private readonly map: google.maps.Map;
