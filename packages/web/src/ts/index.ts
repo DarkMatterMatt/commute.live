@@ -19,6 +19,7 @@ const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
 // before anything loads a lazy chunk, so it sees the chunk fail
 startVersionCheck({
     commitSha: process.env.COMMIT_SHA ?? "",
+    builtAt: Number(process.env.BUILT_AT),
     document,
     window,
     fetch,

@@ -25,7 +25,11 @@ function versionResponse(sha: string): Response {
     return Response.json({ sha, publishedAt: PUBLISHED_AT });
 }
 
-function startAt(sincePublished: number, respond: () => Response = () => versionResponse(LATEST_SHA)) {
+function startAt(
+    sincePublished: number,
+    respond: () => Response = () => versionResponse(LATEST_SHA),
+    builtAt = PUBLISHED_AT - (30 * DAY),
+) {
     let now = PUBLISHED_AT + sincePublished;
     const document = new FakeDocument();
     const window = new EventTarget();
@@ -34,6 +38,7 @@ function startAt(sincePublished: number, respond: () => Response = () => version
 
     startVersionCheck({
         commitSha: RUNNING_SHA,
+        builtAt,
         document,
         window,
         fetch,
@@ -118,6 +123,16 @@ describe("startVersionCheck", () => {
 
     it("never reloads when already on the latest version", async () => {
         const { document, reload, advance, failLazyChunk } = startAt(30 * DAY, () => versionResponse(RUNNING_SHA));
+        await advance(HOUR);
+        await document.setVisibility("hidden");
+        await document.setVisibility("visible");
+        await failLazyChunk();
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("never reloads when version.json is older than this build", async () => {
+        const builtAt = PUBLISHED_AT + MINUTE;
+        const { document, reload, advance, failLazyChunk } = startAt(30 * DAY, undefined, builtAt);
         await advance(HOUR);
         await document.setVisibility("hidden");
         await document.setVisibility("visible");

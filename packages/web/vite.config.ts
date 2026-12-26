@@ -85,10 +85,14 @@ export default defineConfig(({ command }) => {
 
     return {
         base: "./",
-        define: Object.fromEntries(APP_ENV_KEYS.map(key => [
-            `process.env.${key}`,
-            env[key] === undefined ? "undefined" : JSON.stringify(env[key]),
-        ])),
+        define: {
+            ...Object.fromEntries(APP_ENV_KEYS.map(key => [
+                `process.env.${key}`,
+                env[key] === undefined ? "undefined" : JSON.stringify(env[key]),
+            ])),
+            // before the build writes version.json, so a newer deploy's publishedAt is always later
+            "process.env.BUILT_AT": JSON.stringify(String(Date.now())),
+        },
         server: {
             host: true,
             port: 8080,

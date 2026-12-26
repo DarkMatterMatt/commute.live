@@ -23,8 +23,9 @@ function isLatestVersion(value: unknown): value is LatestVersion {
 }
 
 interface VersionCheckOptions {
-    /** The commit this page was built from, matching the sha in version.json. */
     commitSha: string;
+    /** When this page was built, so an older version.json, such as from a lagging CDN, is ignored. */
+    builtAt: number;
     document: Pick<Document, "addEventListener" | "visibilityState">;
     window: Pick<Window, "addEventListener">;
     fetch: typeof globalThis.fetch;
@@ -38,7 +39,7 @@ interface VersionCheckOptions {
  * lazy chunk fails to load because a deploy removed it.
  */
 export function startVersionCheck(
-    { commitSha, document, window, fetch, getTime, reload, updateServiceWorker }: VersionCheckOptions,
+    { commitSha, builtAt, document, window, fetch, getTime, reload, updateServiceWorker }: VersionCheckOptions,
 ): void {
     // the last answer from version.json, so deciding on hide needs no network
     let latestVersion: LatestVersion | undefined;
@@ -59,7 +60,8 @@ export function startVersionCheck(
     }
 
     function isBehindBy(version: LatestVersion | undefined, limit: number): boolean {
-        return version != null && version.sha !== commitSha && getTime() - version.publishedAt > limit;
+        return version != null && version.sha !== commitSha && version.publishedAt > builtAt
+            && getTime() - version.publishedAt > limit;
     }
 
     async function checkVersion() {
