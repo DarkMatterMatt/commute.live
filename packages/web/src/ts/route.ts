@@ -1,12 +1,12 @@
 import { type Id, type LatLng, type LiveVehicle, Preconditions, type StrOrNull } from "@commutelive/common";
 import type Api from "./api";
-import type * as maps from "./map/map";
+import type { MapPolyline, MapView } from "./map/map";
 import { createSnapPolyline, type ShapePoint, snapPositionAndBearing } from "./route_snapping";
 import type { MarkerType } from "./types";
 import VehicleMarker from "./vehicle_marker";
 
 interface RouteOptions {
-    map: maps.Map;
+    map: MapView;
     type: Route["type"];
     color: string;
     active?: boolean;
@@ -20,10 +20,10 @@ interface RouteOptions {
     api: Api;
 }
 
-type PolylineOrNull = maps.MapPolyline | null;
+type PolylineOrNull = MapPolyline | null;
 
 class Route {
-    private readonly map: maps.Map;
+    private readonly map: MapView;
 
     private readonly type: number;
 
