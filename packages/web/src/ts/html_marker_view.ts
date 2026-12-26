@@ -1,9 +1,10 @@
 import { Preconditions } from "@commutelive/common";
 import { LatLng } from "./geometry";
 import type HtmlMarker from "./html_marker";
+import type { MarkerView } from "./map/map";
 import { CheckedMapCanvasProjection, type MapCanvasProjection, ShiftedMapCanvasProjection  } from "./shifted_map_canvas_projection";
 
-class HtmlMarkerView extends google.maps.OverlayView {
+class HtmlMarkerView extends google.maps.OverlayView implements MarkerView {
     private root = document.createElement("div");
 
     private referencePoint: LatLng;

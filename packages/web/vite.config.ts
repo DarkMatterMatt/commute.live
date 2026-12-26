@@ -13,7 +13,7 @@ const readEnvFile = (path: string) => existsSync(path) ? parse(readFileSync(path
 const env = { ...readEnvFile(fromHere(".env")), ...readEnvFile(fromHere("../../.env")), ...process.env };
 
 /** The environment variables the app reads through process.env. */
-const APP_ENV_KEYS = ["API_URL", "WS_URL", "WEB_SENTRY_DSN", "COMMIT_SHA", "POSTHOG_KEY", "POSTHOG_HOST"];
+const APP_ENV_KEYS = ["API_URL", "WS_URL", "WEB_SENTRY_DSN", "COMMIT_SHA", "POSTHOG_KEY", "POSTHOG_HOST", "GMAPS_KEY"];
 
 /** Replaces %NAME% placeholders in index.html. */
 function htmlValues(): Plugin {
@@ -21,7 +21,6 @@ function htmlValues(): Plugin {
         API_HOST: env.API_URL ? new URL(env.API_URL).host : "",
         COMMIT_SHA: env.COMMIT_SHA ?? "",
         COMMIT_SHA_SHORT: env.COMMIT_SHA?.slice(0, 7) ?? "",
-        GMAPS_KEY: env.GMAPS_KEY ?? "",
         LINK_GITHUB: env.LINK_GITHUB ?? "",
         LINK_GITHUB_CLIENT: env.LINK_GITHUB_CLIENT ?? "",
         LINK_GITHUB_SERVER: env.LINK_GITHUB_SERVER ?? "",
