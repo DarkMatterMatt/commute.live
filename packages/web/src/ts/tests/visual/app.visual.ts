@@ -111,4 +111,12 @@ test.describe("mobile", () => {
         await page.locator("#nav-routes").click();
         await expectScreenshot(page, ["mobile", "routes.png"]);
     });
+
+    test("offline page", async ({ page }) => {
+        await serveApp(page);
+        // stops the page probing for a connection and reloading
+        await page.clock.install();
+        await page.goto(`${APP_URL}offline.html`);
+        await expectScreenshot(page, ["mobile", "offline.png"]);
+    });
 });

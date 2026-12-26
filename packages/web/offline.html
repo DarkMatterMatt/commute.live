@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2e7699">
+    <title>Offline · Commute.live</title>
+    <script type="module" src="./src/ts/offline.ts"></script>
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            box-sizing: border-box;
+            display: grid;
+            place-items: center;
+            padding: 1rem;
+            background: #2e7699;
+            color: #fff;
+            font: 16px/1.4 system-ui, sans-serif;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>You’re offline</h1>
+        <p>Commute.live needs a connection for live vehicle positions. This page reloads when you’re back online.</p>
+        <button id="retry" type="button">Try again</button>
+    </main>
+</body>
+</html>
