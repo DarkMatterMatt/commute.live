@@ -12,6 +12,7 @@ import { PostHogAnalytics } from "./posthog_analytics";
 import Search from "./search";
 import { settings } from "./settings";
 import State from "./state";
+import { startVersionCheck } from "./version_check";
 
 const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
 
@@ -342,7 +343,19 @@ function onGeolocationError(err: GeolocationPositionError) {
     if ("serviceWorker" in navigator) {
         // some browsers refuse registration (Googlebot, embedded browsers); app works without it
         navigator.serviceWorker.register("service-worker.js", { scope: "." })
-            .catch(e => console.warn("Service worker registration failed", e));
+            .catch(e => {
+                console.warn("Service worker registration failed", e);
+                return undefined;
+            })
+            .then(registration => startVersionCheck({
+                commitSha: process.env.COMMIT_SHA ?? "",
+                document,
+                window,
+                fetch,
+                getTime: Date.now,
+                reload: () => location.reload(),
+                registration,
+            }));
     }
 
     // PWA install to home screen, (event is Chrome only)
