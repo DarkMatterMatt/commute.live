@@ -2,7 +2,10 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "commute-live-web",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  // The zone ID saves the API token needing permission to look up the zone by name
+  "routes": [{ "pattern": "commute.live/*", "zone_id": "17e66a70f3a6afa70efbb2c0aa04adf2" }],
+  "workers_dev": false,
+  "preview_urls": false,
   // Only static files and no Worker script, so every request is free
   "assets": {
     // Keep the default html_handling: "none" makes / return a 404
