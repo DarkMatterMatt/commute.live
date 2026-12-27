@@ -82,6 +82,20 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./packages/web/dist
 
+      # commute.live is still served by GitHub Pages. Deploy the same build to both hosts, so that
+      # traffic can move between them.
+      - name: 🚀 Deploy to Cloudflare Workers
+        working-directory: packages/web
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler_output.ndjson
+          WRANGLER_SEND_METRICS: false
+
+      - name: Check the Cloudflare deploy serves this commit
+        run: node .github/scripts/check_deployed_commit.ts "$RUNNER_TEMP/wrangler_output.ndjson" "$GITHUB_SHA"
+
   percy:
     environment: github-pages
     runs-on: ubuntu-latest
