@@ -44,6 +44,7 @@ function versionFile(sha: string): Plugin {
             this.emitFile({
                 type: "asset",
                 fileName: "version.json",
+                // tabs still open on builds without BUILT_AT need publishedAt to update
                 source: JSON.stringify({ sha, publishedAt: Date.now() }),
             });
         },
@@ -89,10 +90,13 @@ export default defineConfig(({ command }) => {
 
     return {
         base: "./",
-        define: Object.fromEntries(APP_ENV_KEYS.map(key => [
-            `process.env.${key}`,
-            env[key] === undefined ? "undefined" : JSON.stringify(env[key]),
-        ])),
+        define: {
+            ...Object.fromEntries(APP_ENV_KEYS.map(key => [
+                `process.env.${key}`,
+                env[key] === undefined ? "undefined" : JSON.stringify(env[key]),
+            ])),
+            "process.env.BUILT_AT": JSON.stringify(String(Date.now())),
+        },
         server: {
             host: true,
             port: 8080,

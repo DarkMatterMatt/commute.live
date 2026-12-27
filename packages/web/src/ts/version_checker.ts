@@ -2,19 +2,19 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-const HIDDEN_LIMIT = 3 * DAY;
-const VISIBLE_LIMIT = 7 * DAY;
+const HIDDEN_MAX_AGE = 3 * DAY;
+const VISIBLE_MAX_AGE = 7 * DAY;
 
 const FIRST_FETCH_DELAY = 10 * 1000;
 const CHECK_INTERVAL = HOUR;
 
 interface LatestVersion {
     sha: string;
-    publishedAt: number;
 }
 
 interface VersionCheckerOpts {
     commitSha: string;
+    builtAt: number;
     window: Pick<Window, "addEventListener" | "fetch"> & {
         document: Pick<Document, "addEventListener" | "visibilityState">;
         location: Pick<Location, "reload">;
@@ -24,8 +24,8 @@ interface VersionCheckerOpts {
 }
 
 /**
- * Reloads the page once it falls far enough behind the deployed version.json, and early when a
- * lazy chunk fails to load because a deploy removed it.
+ * Reloads the page once its build is old enough and version.json lists a different one, and early
+ * when a lazy chunk fails to load because a deploy removed it.
  */
 export class VersionChecker {
     /**
@@ -60,7 +60,7 @@ export class VersionChecker {
         }
 
         if (document.visibilityState === "hidden") {
-            this.reloadIfBehindBy(this.latestVersion, HIDDEN_LIMIT);
+            this.reloadIfOlderThan(HIDDEN_MAX_AGE, this.latestVersion);
         }
         else {
             void this.checkVersion();
@@ -68,18 +68,18 @@ export class VersionChecker {
     }
 
     private async onPreloadError(): Promise<void> {
-        this.reloadIfBehindBy(await this.fetchLatestVersion(), 0);
+        this.reloadIfOlderThan(0, await this.fetchLatestVersion());
     }
 
     private async checkVersion(): Promise<void> {
         const latest = await this.fetchLatestVersion();
         const isHidden = this.opts.window.document.visibilityState === "hidden";
-        this.reloadIfBehindBy(latest, isHidden ? HIDDEN_LIMIT : VISIBLE_LIMIT);
+        this.reloadIfOlderThan(isHidden ? HIDDEN_MAX_AGE : VISIBLE_MAX_AGE, latest);
     }
 
-    private reloadIfBehindBy(version: LatestVersion | undefined, limit: number): void {
-        const { commitSha, window, getTime } = this.opts;
-        if (version != null && version.sha !== commitSha && getTime() - version.publishedAt > limit) {
+    private reloadIfOlderThan(maxAge: number, latest: LatestVersion | undefined): void {
+        const { commitSha, builtAt, window, getTime } = this.opts;
+        if (latest != null && latest.sha !== commitSha && getTime() - builtAt > maxAge) {
             window.location.reload();
         }
     }

@@ -7,7 +7,7 @@ const DAY = 24 * HOUR;
 
 const RUNNING_SHA = "1111111111111111111111111111111111111111";
 const LATEST_SHA = "2222222222222222222222222222222222222222";
-const PUBLISHED_AT = Date.UTC(2026, 11, 1);
+const BUILT_AT = Date.UTC(2026, 11, 1);
 
 const FIRST_FETCH_DELAY = 10 * 1000;
 
@@ -22,14 +22,14 @@ class FakeDocument extends EventTarget {
 }
 
 function versionResponse(sha: string): Response {
-    return Response.json({ sha, publishedAt: PUBLISHED_AT });
+    return Response.json({ sha });
 }
 
 function startAt(
-    sincePublished: number,
+    buildAge: number,
     respond: () => Response = () => versionResponse(LATEST_SHA),
 ) {
-    let now = PUBLISHED_AT + sincePublished;
+    let now = BUILT_AT + buildAge;
     const document = new FakeDocument();
     const navigator = { onLine: true };
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
@@ -38,6 +38,7 @@ function startAt(
 
     new VersionChecker({
         commitSha: RUNNING_SHA,
+        builtAt: BUILT_AT,
         window,
         getTime: () => now,
     }).start();
@@ -64,7 +65,7 @@ afterEach(() => {
 });
 
 describe("VersionChecker", () => {
-    it("never reloads on load, however far behind", async () => {
+    it("never reloads on load, however old the build", async () => {
         const { fetch, reload, advance } = startAt(30 * DAY);
         await advance(FIRST_FETCH_DELAY);
         expect(fetch).toHaveBeenCalledOnce();
@@ -80,7 +81,7 @@ describe("VersionChecker", () => {
         expect(reload).toHaveBeenCalledOnce();
     });
 
-    it("reloads a hidden tab only once it's more than 3 days behind", async () => {
+    it("reloads a hidden tab only once its build is more than 3 days old", async () => {
         const { document, reload, advance } = startAt((3 * DAY) - (30 * MINUTE));
         await advance(FIRST_FETCH_DELAY);
         await document.setVisibility("hidden");
@@ -89,7 +90,7 @@ describe("VersionChecker", () => {
         expect(reload).toHaveBeenCalledOnce();
     });
 
-    it("reloads a visible tab only once it's more than 7 days behind", async () => {
+    it("reloads a visible tab only once its build is more than 7 days old", async () => {
         const { reload, advance } = startAt((7 * DAY) - (90 * MINUTE));
         await advance(HOUR);
         expect(reload).not.toHaveBeenCalled();
