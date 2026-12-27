@@ -36,16 +36,6 @@ function htmlValues(): Plugin {
     };
 }
 
-/** Writes the CNAME file that GitHub Pages serves the site from. */
-function cname(baseUrl: string): Plugin {
-    return {
-        name: "commutelive-cname",
-        generateBundle() {
-            this.emitFile({ type: "asset", fileName: "CNAME", source: new URL(baseUrl).hostname });
-        },
-    };
-}
-
 /**
  * Creates the Sentry release for this build, marks it deployed and uploads hidden source maps,
  * when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set. The source maps are deleted from
@@ -151,7 +141,6 @@ export default defineConfig(({ command }) => {
                     globPatterns: ["**/*.{js,css,html,ico,png,svg,xml}"],
                 },
             }),
-            ...(isBuild ? [cname(pwaBaseUrl ?? "")] : []),
             sentryPlugins(),
         ],
     };

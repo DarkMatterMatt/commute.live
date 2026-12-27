@@ -84,7 +84,7 @@ async function main({
 }
 
 /**
- * Loop through the launcher's workflow runs and find the last time each sub-workflow job succeeded.
+ * Loop through the launcher's workflow runs and find the last time every job in each sub-workflow succeeded.
  * @param {{
  *   githubToken: string,
  *   githubApiUrl: string,
@@ -106,16 +106,17 @@ async function findLastSuccessfulShas({
 
    const launcherWorkflowRuns = await queryApi(githubToken, `${githubApiUrl}/repos/${githubRepository}/actions/workflows/${launcherYaml}/runs`);
 
-   // Loop through the workflow runs and find the last time each job succeeded.
+   // Loop through the workflow runs and find the last time each sub-workflow succeeded.
    for (const workflowRun of launcherWorkflowRuns.workflow_runs) {
        const workflowJobs = await queryApi(githubToken, workflowRun.jobs_url);
 
-       for (const workflowJob of workflowJobs.jobs) {
-           // Check if the job succeeded and is one of the jobs we're looking for.
-           const baseName = workflowJob.name.split(" / ")[0];
-           if (results[baseName] === null && workflowJob.conclusion === "success") {
+       for (const name of subworkflowJobNames) {
+           // A sub-workflow can have several jobs, named "name / job". It only succeeded if they all
+           // did, so a failed deploy is retried even when the jobs beside it pass.
+           const jobs = workflowJobs.jobs.filter(job => job.name.split(" / ")[0] === name);
+           if (results[name] === null && jobs.length > 0 && jobs.every(job => job.conclusion === "success")) {
                remaining--;
-               results[baseName] = workflowJob.head_sha;
+               results[name] = jobs[0].head_sha;
            }
        }
 
