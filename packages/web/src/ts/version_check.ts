@@ -5,8 +5,8 @@ const DAY = 24 * HOUR;
 const HIDDEN_LIMIT = 3 * DAY;
 const VISIBLE_LIMIT = 7 * DAY;
 
-// publishedAt is build time, minutes before the deploy goes live: allow a margin over max-age=600
-const CDN_SETTLE_TIME = 15 * MINUTE;
+// publishedAt is build time, shortly before the deploy goes live, and rollout takes seconds
+const CDN_SETTLE_TIME = 5 * MINUTE;
 
 const FIRST_FETCH_DELAY = 10 * 1000;
 const CHECK_INTERVAL = HOUR;
@@ -24,7 +24,7 @@ function isLatestVersion(value: unknown): value is LatestVersion {
 
 interface VersionCheckOptions {
     commitSha: string;
-    /** When this page was built, so an older version.json, such as from a lagging CDN, is ignored. */
+    /** When this page was built, so an older version.json from a lagging location is ignored. */
     builtAt: number;
     document: Pick<Document, "addEventListener" | "visibilityState">;
     window: Pick<Window, "addEventListener">;
@@ -46,7 +46,7 @@ export function startVersionCheck(
 
     async function fetchLatestVersion(): Promise<LatestVersion | undefined> {
         try {
-            const res = await fetch(`version.json?t=${getTime()}`, { cache: "no-store" });
+            const res = await fetch("version.json", { cache: "no-store" });
             const body: unknown = res.ok ? await res.json() : undefined;
             if (isLatestVersion(body)) {
                 latestVersion = body;

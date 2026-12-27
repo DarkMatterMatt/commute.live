@@ -149,14 +149,14 @@ describe("startVersionCheck", () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it("reloads when a lazy chunk fails once the latest version is more than 15 minutes old", async () => {
-        const { reload, failLazyChunk } = startAt((15 * MINUTE) + 1000);
+    it("reloads when a lazy chunk fails once the latest version is more than 5 minutes old", async () => {
+        const { reload, failLazyChunk } = startAt((5 * MINUTE) + 1000);
         await failLazyChunk();
         expect(reload).toHaveBeenCalledOnce();
     });
 
     it("doesn't reload when a lazy chunk fails while the CDN settles", async () => {
-        const { reload, failLazyChunk } = startAt((15 * MINUTE) - 1000);
+        const { reload, failLazyChunk } = startAt((5 * MINUTE) - 1000);
         await failLazyChunk();
         expect(reload).not.toHaveBeenCalled();
     });
