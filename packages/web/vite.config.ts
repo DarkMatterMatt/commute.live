@@ -36,16 +36,6 @@ function htmlValues(): Plugin {
     };
 }
 
-/** Writes the CNAME file that GitHub Pages serves the site from. */
-function cname(baseUrl: string): Plugin {
-    return {
-        name: "commutelive-cname",
-        generateBundle() {
-            this.emitFile({ type: "asset", fileName: "CNAME", source: new URL(baseUrl).hostname });
-        },
-    };
-}
-
 /** Writes version.json, which open tabs poll to find out a newer version is deployed. */
 function versionFile(sha: string): Plugin {
     return {
@@ -177,7 +167,7 @@ export default defineConfig(({ command }) => {
                     ],
                 },
             }),
-            ...(isBuild ? [cname(pwaBaseUrl ?? ""), versionFile(env.COMMIT_SHA ?? "")] : []),
+            ...(isBuild ? [versionFile(env.COMMIT_SHA ?? "")] : []),
             sentryPlugins(),
         ],
     };

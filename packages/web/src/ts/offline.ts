@@ -4,7 +4,7 @@ const PROBE_TIMEOUT = 10 * 1000;
 
 async function isOnline(): Promise<boolean> {
     try {
-        const res = await fetch(`version.json?t=${Date.now()}`, {
+        const res = await fetch("version.json", {
             cache: "no-store",
             signal: AbortSignal.timeout(PROBE_TIMEOUT),
         });
