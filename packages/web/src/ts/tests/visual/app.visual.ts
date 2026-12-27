@@ -55,6 +55,14 @@ async function openApp(page: Page, { darkMode = true, hideAbout = true } = {}) {
     expect(servedTiles).not.toEqual([]);
 }
 
+async function openOfflinePage(page: Page, { darkMode }: { darkMode: boolean }) {
+    await serveApp(page);
+    // stops the page probing for a connection and reloading
+    await page.clock.install();
+    await page.goto(`${APP_URL}offline.html#${stateHash({ darkMode, hideAbout: true })}`);
+    await page.waitForLoadState("networkidle");
+}
+
 async function expectScreenshot(page: Page, name: string[]) {
     await expect(page).toHaveScreenshot(name);
 }
@@ -110,5 +118,15 @@ test.describe("mobile", () => {
         await openApp(page);
         await page.locator("#nav-routes").click();
         await expectScreenshot(page, ["mobile", "routes.png"]);
+    });
+
+    test("offline page", async ({ page }) => {
+        await openOfflinePage(page, { darkMode: true });
+        await expectScreenshot(page, ["mobile", "offline.png"]);
+    });
+
+    test("offline page in light mode", async ({ page }) => {
+        await openOfflinePage(page, { darkMode: false });
+        await expectScreenshot(page, ["mobile", "light", "offline.png"]);
     });
 });
