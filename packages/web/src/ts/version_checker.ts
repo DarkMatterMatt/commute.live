@@ -5,9 +5,6 @@ const DAY = 24 * HOUR;
 const HIDDEN_LIMIT = 3 * DAY;
 const VISIBLE_LIMIT = 7 * DAY;
 
-// publishedAt is build time, shortly before the deploy goes live, and rollout takes seconds
-const CDN_SETTLE_TIME = 5 * MINUTE;
-
 const FIRST_FETCH_DELAY = 10 * 1000;
 const CHECK_INTERVAL = HOUR;
 
@@ -62,8 +59,7 @@ export class VersionChecker {
     }
 
     private async onPreloadError(): Promise<void> {
-        // until the CDN settles, a reload could get the old HTML and fail the same way
-        this.reloadIfBehindBy(await this.fetchLatestVersion(), CDN_SETTLE_TIME);
+        this.reloadIfBehindBy(await this.fetchLatestVersion(), 0);
     }
 
     private async checkVersion(): Promise<void> {
