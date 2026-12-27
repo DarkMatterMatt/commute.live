@@ -21,6 +21,7 @@ new VersionChecker({
     commitSha: process.env.COMMIT_SHA ?? "",
     document,
     window,
+    navigator,
     fetch,
     getTime: Date.now,
     reload: () => location.reload(),

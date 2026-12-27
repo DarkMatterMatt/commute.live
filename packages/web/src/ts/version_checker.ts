@@ -17,6 +17,7 @@ interface VersionCheckerOpts {
     commitSha: string;
     document: Pick<Document, "addEventListener" | "visibilityState">;
     window: Pick<Window, "addEventListener">;
+    navigator: Pick<Navigator, "onLine">;
     fetch: typeof globalThis.fetch;
     getTime: () => number;
     reload: () => void;
@@ -51,6 +52,11 @@ export class VersionChecker {
     }
 
     private onVisibilityChange(): void {
+        // reloading while offline would replace the app with the offline page
+        if (!this.opts.navigator.onLine) {
+            return;
+        }
+
         if (this.opts.document.visibilityState === "hidden") {
             this.reloadIfBehindBy(this.latestVersion, HIDDEN_LIMIT);
         }

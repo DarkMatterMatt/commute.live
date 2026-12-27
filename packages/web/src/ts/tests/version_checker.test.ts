@@ -32,6 +32,7 @@ function startAt(
     let now = PUBLISHED_AT + sincePublished;
     const document = new FakeDocument();
     const window = new EventTarget();
+    const navigator = { onLine: true };
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
     const reload = vi.fn<() => void>();
 
@@ -39,6 +40,7 @@ function startAt(
         commitSha: RUNNING_SHA,
         document,
         window,
+        navigator,
         fetch,
         getTime: () => now,
         reload,
@@ -54,7 +56,7 @@ function startAt(
         await vi.advanceTimersByTimeAsync(0);
     }
 
-    return { document, fetch, reload, advance, failLazyChunk };
+    return { document, navigator, fetch, reload, advance, failLazyChunk };
 }
 
 beforeEach(() => {
@@ -97,6 +99,14 @@ describe("VersionChecker", () => {
         expect(reload).not.toHaveBeenCalled();
         await advance(HOUR);
         expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't reload on hide while offline", async () => {
+        const { document, navigator, reload, advance } = startAt((3 * DAY) + MINUTE);
+        await advance(FIRST_FETCH_DELAY);
+        navigator.onLine = false;
+        await document.setVisibility("hidden");
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it("doesn't reload from the stored answer when a check fails", async () => {
