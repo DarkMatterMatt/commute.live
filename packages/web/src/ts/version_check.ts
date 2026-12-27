@@ -16,12 +16,6 @@ interface LatestVersion {
     publishedAt: number;
 }
 
-function isLatestVersion(value: unknown): value is LatestVersion {
-    return typeof value === "object" && value != null
-        && "sha" in value && typeof value.sha === "string"
-        && "publishedAt" in value && typeof value.publishedAt === "number";
-}
-
 interface VersionCheckOptions {
     commitSha: string;
     document: Pick<Document, "addEventListener" | "visibilityState">;
@@ -44,16 +38,14 @@ export function startVersionCheck(
     async function fetchLatestVersion(): Promise<LatestVersion | undefined> {
         try {
             const res = await fetch("version.json", { cache: "no-store" });
-            const body: unknown = res.ok ? await res.json() : undefined;
-            if (isLatestVersion(body)) {
-                latestVersion = body;
-                return body;
-            }
+            const version: LatestVersion = await res.json();
+            latestVersion = version;
+            return version;
         }
         catch {
             // offline, or the response isn't JSON
+            return undefined;
         }
-        return undefined;
     }
 
     function isBehindBy(version: LatestVersion | undefined, limit: number): boolean {
