@@ -29,7 +29,8 @@ interface VersionCheckerOpts {
 export class VersionChecker {
     /**
      * The last answer from version.json, so we don't need a network fetch to decide whether to
-     * reload when the tab is hidden. Mobile browsers can freeze a hidden tab before a fetch returns.
+     * reload when the tab is hidden. Mobile browsers can freeze a hidden tab before a fetch
+     * returns.
      */
     private latestVersion: LatestVersion | undefined;
 
