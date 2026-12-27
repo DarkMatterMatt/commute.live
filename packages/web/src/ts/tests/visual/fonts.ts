@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 /** An @font-face rule with the font's Latin characters inline, as SVG images can't load files. */
-function fontFace(family: string, weight: number): string {
+export function fontFace(family: string, weight: string): string {
     const name = family.toLowerCase().replace(" ", "-");
     const file = require.resolve(`@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`);
     return `@font-face {
@@ -11,7 +11,10 @@ function fontFace(family: string, weight: number): string {
     }`;
 }
 
-export const ROBOTO_MONO_CSS = fontFace("Roboto Mono", 400);
-
-/** The fonts index.html asks Google Fonts for. */
-export const APP_FONTS_CSS = [fontFace("Roboto", 400), fontFace("Roboto", 700), ROBOTO_MONO_CSS].join("\n");
+/** The CSS for a Google Fonts URL, with families such as "Roboto:wght@400;700" or "Roboto". */
+export function googleFontsCss(url: string): string {
+    return new URL(url).searchParams.getAll("family").flatMap(param => {
+        const [family, weights = "400"] = param.split(":wght@");
+        return weights.split(";").map(weight => fontFace(family, weight));
+    }).join("\n");
+}

@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import { ROBOTO_MONO_CSS } from "./fonts";
+import { fontFace } from "./fonts";
 
 const TILE_SIZE = 256;
 const GRID_DIVISIONS = 4;
@@ -26,7 +26,7 @@ export function coordinateTileSvg(zoom: number, x: number, y: number): string {
         .join("");
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}">`
-        + `<style>${ROBOTO_MONO_CSS}</style>`
+        + `<style>${fontFace("Roboto Mono", "400")}</style>`
         + `<rect width="${TILE_SIZE}" height="${TILE_SIZE}" fill="#8a9199"/>`
         + `<g stroke="#a3aab2" stroke-width="1">${gridLines}</g>`
         + `<path d="M0.5 0.5H${TILE_SIZE}M0.5 0.5V${TILE_SIZE}" stroke="#3d4248" stroke-width="1"/>`
@@ -36,7 +36,7 @@ export function coordinateTileSvg(zoom: number, x: number, y: number): string {
         + "</g></svg>";
 }
 
-/** Draws the SVG in the page, as Chromium loads its inline font on any machine. */
+/** Draws the SVG in the page, as sharp only uses the OS's fonts on macOS. */
 async function svgToPng(page: Page, svg: string): Promise<Buffer> {
     const dataUrl = await page.evaluate(async source => {
         const image = new Image();

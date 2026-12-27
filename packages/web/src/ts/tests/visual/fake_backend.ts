@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { Page, Route } from "@playwright/test";
-import { APP_FONTS_CSS } from "./fonts";
+import { googleFontsCss } from "./fonts";
 
 // Maps API keys for tests are usually restricted to localhost
 export const APP_URL = "http://localhost:8080/";
@@ -40,7 +40,7 @@ export async function serveApp(page: Page): Promise<void> {
         return fulfillFile(route, join(DIST_DIR, normalize(path === "/" ? "/index.html" : path)));
     });
     await page.route("https://fonts.googleapis.com/css2?**", route => (
-        route.fulfill({ contentType: "text/css", body: APP_FONTS_CSS })
+        route.fulfill({ contentType: "text/css", body: googleFontsCss(route.request().url()) })
     ));
 }
 
