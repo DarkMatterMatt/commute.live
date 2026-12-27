@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startVersionCheck } from "../version_check";
+import { VersionChecker } from "../version_checker";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -35,14 +35,14 @@ function startAt(
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
     const reload = vi.fn<() => void>();
 
-    startVersionCheck({
+    new VersionChecker({
         commitSha: RUNNING_SHA,
         document,
         window,
         fetch,
         getTime: () => now,
         reload,
-    });
+    }).start();
 
     async function advance(ms: number) {
         now += ms;
@@ -65,7 +65,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe("startVersionCheck", () => {
+describe("VersionChecker", () => {
     it("never reloads on load, however far behind", async () => {
         const { fetch, reload, advance } = startAt(30 * DAY);
         await advance(FIRST_FETCH_DELAY);
