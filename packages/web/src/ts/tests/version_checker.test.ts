@@ -21,6 +21,20 @@ class FakeDocument extends EventTarget {
     }
 }
 
+class FakeWindow extends EventTarget {
+    public readonly document = new FakeDocument();
+
+    public readonly navigator = { onLine: true };
+
+    public readonly location = { reload: vi.fn<() => void>() };
+
+    public constructor(
+        public readonly fetch: typeof globalThis.fetch,
+    ) {
+        super();
+    }
+}
+
 function versionResponse(sha: string): Response {
     return Response.json({ sha });
 }
@@ -30,11 +44,8 @@ function startAt(
     respond: () => Response = () => versionResponse(LATEST_SHA),
 ) {
     let now = BUILT_AT + buildAge;
-    const document = new FakeDocument();
-    const navigator = { onLine: true };
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
-    const reload = vi.fn<() => void>();
-    const window = Object.assign(new EventTarget(), { document, navigator, fetch, location: { reload } });
+    const window = new FakeWindow(fetch);
 
     new VersionChecker({
         commitSha: RUNNING_SHA,
@@ -53,6 +64,7 @@ function startAt(
         await vi.advanceTimersByTimeAsync(0);
     }
 
+    const { document, navigator, location: { reload } } = window;
     return { document, navigator, fetch, reload, advance, failLazyChunk };
 }
 
