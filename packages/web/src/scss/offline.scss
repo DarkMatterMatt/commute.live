@@ -1,0 +1,33 @@
+@import "normalize.css/normalize.css";
+
+html {
+    box-sizing: border-box;
+    text-size-adjust: 100%;
+}
+
+*,
+*:before,
+*:after {
+    box-sizing: inherit
+}
+
+@import "./theme";
+
+@import "./base";
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px;
+    text-align: justify;
+}
+
+.btn {
+    @include themed-button(var(--primary), var(--on-primary));
+}
