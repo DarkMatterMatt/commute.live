@@ -14,8 +14,7 @@ declare module "*.png" {
     export default content;
 }
 
-// Vite serves a file imported with ?url and returns its URL
-declare module "*?url" {
+declare module "*?worker&url" {
     const url: string;
     export default url;
 }

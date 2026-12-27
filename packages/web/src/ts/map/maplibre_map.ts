@@ -1,22 +1,55 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { LatLng } from "@commutelive/common";
 import { type AddLayerObject, GeoJSONSource, Map as MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { LatLng as GeometryLatLng, Point } from "../geometry";
 import { nearestLng } from "../helpers";
 import HtmlMarkerView, { type MarkerViewProjection } from "../html_marker_view";
 import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
+import workerUrl from "./maplibre_worker?worker&url";
+
+export interface MapStyle {
+    url: string;
+    /** Hidden in the simple map, as Google hides neighbourhood labels and transit lines. */
+    simpleHiddenLayers: string[];
+    /** Points of interest, which the simple map limits to parks, as Google's simple theme does. */
+    poiLayers: string[];
+}
 
 export interface MapStyles {
-    light: string;
-    dark: string;
+    light: MapStyle;
+    dark: MapStyle;
 }
 
 /** Free OpenStreetMap vector tiles that need no key: https://openfreemap.org */
 const OPENFREEMAP_STYLES: MapStyles = {
-    light: "https://tiles.openfreemap.org/styles/liberty",
-    dark: "https://tiles.openfreemap.org/styles/dark",
+    light: {
+        url: "https://tiles.openfreemap.org/styles/liberty",
+        simpleHiddenLayers: [
+            "label_other",
+            ...["tunnel", "road", "bridge"].flatMap(prefix => ["major", "transit"].flatMap(kind => [
+                `${prefix}_${kind}_rail`,
+                `${prefix}_${kind}_rail_hatching`,
+            ])),
+        ],
+        poiLayers: ["poi_r1", "poi_r7", "poi_r20"],
+    },
+    dark: {
+        url: "https://tiles.openfreemap.org/styles/dark",
+        simpleHiddenLayers: [
+            "place_other",
+            "place_suburb",
+            "railway",
+            "railway_dashline",
+            "railway_minor",
+            "railway_minor_dashline",
+            "railway_transit",
+            "railway_transit_dashline",
+        ],
+        poiLayers: [],
+    },
 };
+
+const PARKS_ONLY: NonNullable<Parameters<MapLibreMap["setFilter"]>[1]> = ["==", ["get", "class"], "park"];
 
 const TILE_SIZE = 512;
 
@@ -26,7 +59,6 @@ const GOOGLE_ZOOM_OFFSET = 1;
 const LOCATION_COLOR = "#4286f5";
 const LINE_WIDTH = 3;
 
-/** A GeoJSON source and the layer that draws it, which the app adds on top of the base map. */
 interface Overlay {
     id: string;
     zIndex: number;
@@ -43,7 +75,7 @@ export class MapLibreMapAdapter implements MapView {
 
     private hasZoomControl = false;
 
-    /** The app's overlays, in drawing order. They're added again whenever the style changes. */
+    /** In drawing order, so they can be added again when a style change drops them. */
     private readonly overlays: Overlay[] = [];
 
     private styleLoaded = false;
@@ -60,7 +92,7 @@ export class MapLibreMapAdapter implements MapView {
         setWorkerUrl(workerUrl);
         this.map = new MapLibreMap({
             container,
-            style: this.styleUrl(),
+            style: this.style().url,
             center: [center.lng, center.lat],
             zoom: zoom - GOOGLE_ZOOM_OFFSET,
             // vehicle icons point north-up, so keep the map north-up and flat
@@ -75,6 +107,7 @@ export class MapLibreMapAdapter implements MapView {
 
         this.map.on("style.load", () => {
             this.styleLoaded = true;
+            this.addParkLayers();
             this.applySimpleFeatures();
             this.overlays.forEach(o => this.addToStyle(o));
         });
@@ -106,7 +139,7 @@ export class MapLibreMapAdapter implements MapView {
         if (darkModeChanged) {
             // a full reload, rather than a diff, so the style.load listener adds the overlays again
             this.styleLoaded = false;
-            this.map.setStyle(this.styleUrl(), { diff: false });
+            this.map.setStyle(this.style().url, { diff: false });
         }
         else {
             this.applySimpleFeatures();
@@ -206,20 +239,42 @@ export class MapLibreMapAdapter implements MapView {
         }
     }
 
-    private styleUrl(): string {
+    private style(): MapStyle {
         return this.theme.darkMode ? this.styles.dark : this.styles.light;
     }
 
-    /** Hides the style's points of interest, such as shops and attractions, in simple mode. */
     private applySimpleFeatures(): void {
         if (!this.styleLoaded) {
             return;
         }
-        const visibility = this.theme.simpleFeatures ? "none" : "visible";
-        for (const layer of this.map.getStyle().layers) {
-            if ("source-layer" in layer && layer["source-layer"] === "poi") {
-                this.map.setLayoutProperty(layer.id, "visibility", visibility);
+        const simple = this.theme.simpleFeatures;
+        const { simpleHiddenLayers, poiLayers } = this.style();
+        for (const id of [...simpleHiddenLayers, ...poiLayers]) {
+            this.setLayerVisible(id, !simple);
+        }
+        for (const id of poiLayers) {
+            this.setLayerVisible(parkLayerId(id), simple);
+        }
+    }
+
+    /** The simple map keeps park labels, as Google's does, by showing these parks-only copies. */
+    private addParkLayers(): void {
+        for (const id of this.style().poiLayers) {
+            const layer = this.map.getStyle().layers.find(l => l.id === id);
+            if (layer?.type === "symbol") {
+                this.map.addLayer({
+                    ...layer,
+                    id: parkLayerId(id),
+                    filter: PARKS_ONLY,
+                    layout: { ...layer.layout, visibility: "none" },
+                }, id);
             }
+        }
+    }
+
+    private setLayerVisible(id: string, visible: boolean): void {
+        if (this.map.getLayer(id) != null) {
+            this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
         }
     }
 
@@ -241,7 +296,6 @@ export class MapLibreMapAdapter implements MapView {
         }
         this.map.addSource(overlay.id, { type: "geojson", data: overlay.data });
 
-        // below the next overlay that is already on the map
         const index = this.overlays.indexOf(overlay);
         const before = this.overlays.slice(index + 1).find(o => this.map.getLayer(o.id) != null);
         this.map.addLayer(overlay.createLayer(overlay.id), before?.id);
@@ -284,7 +338,10 @@ class MarkerProjection implements MarkerViewProjection {
     }
 }
 
-/** A polygon approximating a circle of the given radius in metres. */
+function parkLayerId(poiLayerId: string): string {
+    return `${poiLayerId}-parks`;
+}
+
 function circlePolygon(center: LatLng, radiusMetres: number, steps = 64): GeoJSON.Polygon {
     const metresPerDegree = 111_320;
     const latRadius = radiusMetres / metresPerDegree;

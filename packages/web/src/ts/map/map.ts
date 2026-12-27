@@ -49,10 +49,7 @@ export interface MapView {
     getCenter(): LatLng;
     panTo(position: LatLng): void;
 
-    /**
-     * Calls the listener after the map stops moving, with the zoom on Google's scale, which the
-     * saved state uses.
-     */
+    /** The zoom is on Google's scale, which the saved state uses. */
     onIdle(listener: (center: LatLng, zoom: number) => void): void;
 
     setTheme(theme: MapTheme): void;
