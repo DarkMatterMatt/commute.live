@@ -21,6 +21,20 @@ class FakeDocument extends EventTarget {
     }
 }
 
+class FakeWindow extends EventTarget {
+    public readonly document = new FakeDocument();
+
+    public readonly navigator = { onLine: true };
+
+    public readonly location = { reload: vi.fn<() => void>() };
+
+    public constructor(
+        public readonly fetch: typeof globalThis.fetch,
+    ) {
+        super();
+    }
+}
+
 function versionResponse(sha: string): Response {
     return Response.json({ sha });
 }
@@ -30,19 +44,14 @@ function startAt(
     respond: () => Response = () => versionResponse(LATEST_SHA),
 ) {
     let now = BUILT_AT + buildAge;
-    const document = new FakeDocument();
-    const window = new EventTarget();
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
-    const reload = vi.fn<() => void>();
+    const window = new FakeWindow(fetch);
 
     new VersionChecker({
         commitSha: RUNNING_SHA,
         builtAt: BUILT_AT,
-        document,
         window,
-        fetch,
         getTime: () => now,
-        reload,
     }).start();
 
     async function advance(ms: number) {
@@ -55,7 +64,8 @@ function startAt(
         await vi.advanceTimersByTimeAsync(0);
     }
 
-    return { document, fetch, reload, advance, failLazyChunk };
+    const { document, navigator, location: { reload } } = window;
+    return { document, navigator, fetch, reload, advance, failLazyChunk };
 }
 
 beforeEach(() => {
@@ -98,6 +108,14 @@ describe("VersionChecker", () => {
         expect(reload).not.toHaveBeenCalled();
         await advance(HOUR);
         expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't reload on hide while offline", async () => {
+        const { document, navigator, reload, advance } = startAt((3 * DAY) + MINUTE);
+        await advance(FIRST_FETCH_DELAY);
+        navigator.onLine = false;
+        await document.setVisibility("hidden");
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it("doesn't reload from the stored answer when a check fails", async () => {
