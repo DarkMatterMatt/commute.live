@@ -15,6 +15,11 @@ on:
 # Jobs get no token permissions unless they ask for them
 permissions: {}
 
+# One run at a time, to stop an older commit deploying over a newer one. This is on the whole run
+# because its jobs can start in a different order from the pushes.
+concurrency:
+  group: launcher
+
 jobs:
   # Find which packages have changed
   check-if-packages-changed:
