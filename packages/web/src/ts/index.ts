@@ -12,8 +12,19 @@ import { PostHogAnalytics } from "./posthog_analytics";
 import Search from "./search";
 import { settings } from "./settings";
 import State from "./state";
+import { VersionChecker } from "./version_checker";
 
 const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
+
+// before anything loads a lazy chunk, so it sees the chunk fail
+new VersionChecker({
+    commitSha: process.env.COMMIT_SHA ?? "",
+    document,
+    window,
+    fetch,
+    getTime: Date.now,
+    reload: () => location.reload(),
+}).start();
 
 const posthogKey = process.env.POSTHOG_KEY;
 const posthogHost = process.env.POSTHOG_HOST;
