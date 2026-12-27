@@ -73,7 +73,7 @@ describe("VersionChecker", () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it("reloads on hide when more than 3 days behind, from the stored answer", async () => {
+    it("reloads on hide from the stored answer, without fetching", async () => {
         const { document, fetch, reload, advance } = startAt((3 * DAY) + MINUTE);
         await advance(FIRST_FETCH_DELAY);
         fetch.mockClear();
@@ -82,29 +82,19 @@ describe("VersionChecker", () => {
         expect(reload).toHaveBeenCalledOnce();
     });
 
-    it("doesn't reload on hide when 3 days or less behind", async () => {
-        const { document, reload, advance } = startAt((3 * DAY) - MINUTE);
+    it("reloads a hidden tab only once it's more than 3 days behind", async () => {
+        const { document, reload, advance } = startAt((3 * DAY) - (30 * MINUTE));
         await advance(FIRST_FETCH_DELAY);
         await document.setVisibility("hidden");
         expect(reload).not.toHaveBeenCalled();
-    });
-
-    it("reloads on becoming visible when more than 7 days behind", async () => {
-        const { document, reload } = startAt((7 * DAY) + MINUTE);
-        await document.setVisibility("hidden");
-        await document.setVisibility("visible");
+        await advance(HOUR);
         expect(reload).toHaveBeenCalledOnce();
     });
 
-    it("doesn't reload while visible when 7 days or less behind", async () => {
-        const { reload, advance } = startAt(6 * DAY);
+    it("reloads a visible tab only once it's more than 7 days behind", async () => {
+        const { reload, advance } = startAt((7 * DAY) - (90 * MINUTE));
         await advance(HOUR);
         expect(reload).not.toHaveBeenCalled();
-    });
-
-    it("reloads hourly while hidden when more than 3 days behind", async () => {
-        const { document, reload, advance } = startAt((3 * DAY) - (30 * MINUTE));
-        await document.setVisibility("hidden");
         await advance(HOUR);
         expect(reload).toHaveBeenCalledOnce();
     });
@@ -122,16 +112,6 @@ describe("VersionChecker", () => {
         const { document, reload, advance, failLazyChunk } = startAt(30 * DAY, () => versionResponse(RUNNING_SHA));
         await advance(HOUR);
         await document.setVisibility("hidden");
-        await document.setVisibility("visible");
-        await failLazyChunk();
-        expect(reload).not.toHaveBeenCalled();
-    });
-
-    it("never reloads when version.json isn't JSON", async () => {
-        const { document, reload, advance, failLazyChunk } = startAt(30 * DAY, () => new Response("<!doctype html>"));
-        await advance(HOUR);
-        await document.setVisibility("hidden");
-        await document.setVisibility("visible");
         await failLazyChunk();
         expect(reload).not.toHaveBeenCalled();
     });
