@@ -94,7 +94,7 @@ jobs:
           WRANGLER_SEND_METRICS: false
 
       - name: Check the Cloudflare deploy serves this commit
-        run: node .github/scripts/check_deployed_commit.js "$RUNNER_TEMP/wrangler_output.ndjson" "$GITHUB_SHA"
+        run: node .github/scripts/check_deployed_commit.ts "$RUNNER_TEMP/wrangler_output.ndjson" "$GITHUB_SHA"
 
   percy:
     environment: github-pages
