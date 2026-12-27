@@ -12,8 +12,7 @@ jobs:
     environment: github-pages
     runs-on: ubuntu-latest
     permissions:
-      # Push the built site to the gh-pages branch
-      contents: write
+      contents: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,13 +87,6 @@ jobs:
         run: node .github/scripts/check_deployed_commit.ts "$PWA_BASE_URL" "$GITHUB_SHA"
         env:
           PWA_BASE_URL: ${{ vars.PWA_BASE_URL }}
-
-      # A backup: deleting the commute.live/* Worker route sends traffic back to GitHub Pages
-      - name: 🚀 Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./packages/web/dist
 
   percy:
     environment: github-pages

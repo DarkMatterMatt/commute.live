@@ -2,9 +2,7 @@
 
 This package is the main frontend of [Commute.live](https://commute.live), which provides a user-friendly interface to view vehicles on one or more public transport routes.
 
-Deployed on Cloudflare Workers static assets. CI also deploys the same build to GitHub Pages as a backup. See [`wrangler.jsonc`](./wrangler.jsonc).
-
-To send traffic back to GitHub Pages, delete the `commute.live/*` Worker route in the Cloudflare dashboard, then remove it from `wrangler.jsonc` so the next deploy doesn't add it back.
+Deployed on Cloudflare Workers static assets. See [`wrangler.jsonc`](./wrangler.jsonc). To undo a bad deploy, roll back to an earlier version from the Worker's Deployments tab in the Cloudflare dashboard.
 
 The deploy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the `github-pages` environment. The token needs the Workers Scripts: Edit permission on the account, and Workers Routes: Edit on `commute.live`.
 
