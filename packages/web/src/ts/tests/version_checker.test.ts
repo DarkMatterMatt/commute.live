@@ -31,19 +31,15 @@ function startAt(
 ) {
     let now = PUBLISHED_AT + sincePublished;
     const document = new FakeDocument();
-    const window = new EventTarget();
     const navigator = { onLine: true };
     const fetch = vi.fn<typeof globalThis.fetch>(async () => respond());
     const reload = vi.fn<() => void>();
+    const window = Object.assign(new EventTarget(), { document, navigator, fetch, location: { reload } });
 
     new VersionChecker({
         commitSha: RUNNING_SHA,
-        document,
         window,
-        navigator,
-        fetch,
         getTime: () => now,
-        reload,
     }).start();
 
     async function advance(ms: number) {

@@ -19,12 +19,8 @@ const OPEN_MENU_ON_FIRST_VISIT_TIMEOUT = 5 * 1000;
 // before anything loads a lazy chunk, so it sees the chunk fail
 new VersionChecker({
     commitSha: process.env.COMMIT_SHA ?? "",
-    document,
     window,
-    navigator,
-    fetch,
     getTime: Date.now,
-    reload: () => location.reload(),
 }).start();
 
 const posthogKey = process.env.POSTHOG_KEY;

@@ -15,12 +15,12 @@ interface LatestVersion {
 
 interface VersionCheckerOpts {
     commitSha: string;
-    document: Pick<Document, "addEventListener" | "visibilityState">;
-    window: Pick<Window, "addEventListener">;
-    navigator: Pick<Navigator, "onLine">;
-    fetch: typeof globalThis.fetch;
+    window: Pick<Window, "addEventListener" | "fetch"> & {
+        document: Pick<Document, "addEventListener" | "visibilityState">;
+        location: Pick<Location, "reload">;
+        navigator: Pick<Navigator, "onLine">;
+    };
     getTime: () => number;
-    reload: () => void;
 }
 
 /**
@@ -40,24 +40,26 @@ export class VersionChecker {
     ) { }
 
     public start(): void {
-        const { document, window } = this.opts;
+        const { window } = this.opts;
 
         // store the latest version soon after load, but never reload on load
         setTimeout(() => void this.fetchLatestVersion(), FIRST_FETCH_DELAY);
         setInterval(() => void this.checkVersion(), CHECK_INTERVAL);
 
-        document.addEventListener("visibilitychange", () => this.onVisibilityChange());
+        window.document.addEventListener("visibilitychange", () => this.onVisibilityChange());
         // preventDefault() would make the failed import resolve to undefined instead of rejecting
         window.addEventListener("vite:preloadError", () => void this.onPreloadError());
     }
 
     private onVisibilityChange(): void {
+        const { document, navigator } = this.opts.window;
+
         // reloading while offline would replace the app with the offline page
-        if (!this.opts.navigator.onLine) {
+        if (!navigator.onLine) {
             return;
         }
 
-        if (this.opts.document.visibilityState === "hidden") {
+        if (document.visibilityState === "hidden") {
             this.reloadIfBehindBy(this.latestVersion, HIDDEN_LIMIT);
         }
         else {
@@ -71,22 +73,20 @@ export class VersionChecker {
 
     private async checkVersion(): Promise<void> {
         const latest = await this.fetchLatestVersion();
-        const isHidden = this.opts.document.visibilityState === "hidden";
+        const isHidden = this.opts.window.document.visibilityState === "hidden";
         this.reloadIfBehindBy(latest, isHidden ? HIDDEN_LIMIT : VISIBLE_LIMIT);
     }
 
     private reloadIfBehindBy(version: LatestVersion | undefined, limit: number): void {
-        const { commitSha, getTime, reload } = this.opts;
+        const { commitSha, window, getTime } = this.opts;
         if (version != null && version.sha !== commitSha && getTime() - version.publishedAt > limit) {
-            reload();
+            window.location.reload();
         }
     }
 
     private async fetchLatestVersion(): Promise<LatestVersion | undefined> {
-        // destructured because the browser's fetch throws when called as a method of opts
-        const { fetch } = this.opts;
         try {
-            const res = await fetch("version.json", { cache: "no-store" });
+            const res = await this.opts.window.fetch("version.json", { cache: "no-store" });
             const version: LatestVersion = await res.json();
             this.latestVersion = version;
             return version;
