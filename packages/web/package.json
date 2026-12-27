@@ -109,6 +109,7 @@
   },
   "devDependencies": {
     "@fontsource/roboto": "^5.3.1",
+    "@fontsource/roboto-mono": "^6.0.0",
     "@percy/cli": "^1.31.5",
     "@playwright/test": "1.66.1",
     "@sentry/vite-plugin": "^11.29.0",

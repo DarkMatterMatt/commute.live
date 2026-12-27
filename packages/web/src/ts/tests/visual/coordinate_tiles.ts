@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import sharp from "sharp";
+import { ROBOTO_MONO_CSS } from "./fonts";
 
 const TILE_SIZE = 256;
 const GRID_DIVISIONS = 4;
@@ -26,18 +26,35 @@ export function coordinateTileSvg(zoom: number, x: number, y: number): string {
         .join("");
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}">`
+        + `<style>${ROBOTO_MONO_CSS}</style>`
         + `<rect width="${TILE_SIZE}" height="${TILE_SIZE}" fill="#8a9199"/>`
         + `<g stroke="#a3aab2" stroke-width="1">${gridLines}</g>`
         + `<path d="M0.5 0.5H${TILE_SIZE}M0.5 0.5V${TILE_SIZE}" stroke="#3d4248" stroke-width="1"/>`
-        + "<g font-family=\"monospace\" font-size=\"12\" fill=\"#22262a\">"
+        + "<g font-family=\"Roboto Mono\" font-size=\"12\" fill=\"#22262a\">"
         + `<text x="6" y="16">${zoom}/${x}/${y}</text>`
         + `<text x="6" y="32">${lat.toFixed(5)}, ${lng.toFixed(5)}</text>`
         + "</g></svg>";
 }
 
+/** Draws the SVG in the page, as Chromium loads its inline font on any machine. */
+async function svgToPng(page: Page, svg: string): Promise<Buffer> {
+    const dataUrl = await page.evaluate(async source => {
+        const image = new Image();
+        image.src = `data:image/svg+xml,${encodeURIComponent(source)}`;
+        await image.decode();
+
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext("2d")?.drawImage(image, 0, 0);
+        return canvas.toDataURL("image/png");
+    }, svg);
+    return Buffer.from(dataUrl.replace("data:image/png;base64,", ""), "base64");
+}
+
 // Maps draws tiles onto a canvas, so they need to be a bitmap format and allowed across origins
-async function fulfillTile(route: Route, svg: string) {
-    const body = await sharp(Buffer.from(svg)).png().toBuffer();
+async function fulfillTile(page: Page, route: Route, svg: string) {
+    const body = await svgToPng(page, svg);
     return route.fulfill({ body, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" } });
 }
 
@@ -58,12 +75,12 @@ export async function useCoordinateTiles(page: Page): Promise<string[]> {
             return route.fulfill({ contentType: "text/javascript", body: "" });
         }
         if (!BASE_LAYER_PATTERN.test(pb)) {
-            return fulfillTile(route, TRANSPARENT_TILE);
+            return fulfillTile(page, route, TRANSPARENT_TILE);
         }
 
         const [, zoom, x, y] = tile.map(Number);
         servedTiles.push(`${zoom}/${x}/${y}`);
-        return fulfillTile(route, coordinateTileSvg(zoom, x, y));
+        return fulfillTile(page, route, coordinateTileSvg(zoom, x, y));
     });
 
     return servedTiles;
