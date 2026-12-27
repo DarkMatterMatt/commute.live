@@ -28,7 +28,8 @@ interface VersionCheckerOpts {
  */
 export class VersionChecker {
     /**
-     * The last answer from version.json, so deciding on hide needs no network.
+     * The last answer from version.json, so we don't need a network fetch to decide whether to
+     * reload when the tab is hidden.
      */
     private latestVersion: LatestVersion | undefined;
 
