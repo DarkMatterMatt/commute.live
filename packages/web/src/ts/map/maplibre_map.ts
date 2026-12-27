@@ -1,11 +1,11 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { type LatLng, Preconditions } from "@commutelive/common";
+import type { LatLng } from "@commutelive/common";
 import { type AddLayerObject, GeoJSONSource, Map as MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { type LatLng as GeometryLatLng, Point } from "../geometry";
+import { LatLng as GeometryLatLng, Point } from "../geometry";
 import { nearestLng } from "../helpers";
-import type HtmlMarker from "../html_marker";
-import type { MapOptions, MapPolyline, MapTheme, MapView, MarkerView, PolylineOptions } from "./map";
+import HtmlMarkerView, { type MarkerViewProjection } from "../html_marker_view";
+import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
 
 export interface MapStyles {
     light: string;
@@ -17,6 +17,8 @@ const OPENFREEMAP_STYLES: MapStyles = {
     light: "https://tiles.openfreemap.org/styles/liberty",
     dark: "https://tiles.openfreemap.org/styles/dark",
 };
+
+const TILE_SIZE = 512;
 
 /** MapLibre's tiles are 512px and Google's are 256px, so the same view is one zoom level lower. */
 const GOOGLE_ZOOM_OFFSET = 1;
@@ -33,7 +35,7 @@ interface Overlay {
 }
 
 export class MapLibreMapAdapter implements MapView {
-    public readonly markerView: MapLibreMarkerView;
+    public readonly markerView: HtmlMarkerView;
 
     private readonly map: MapLibreMap;
 
@@ -77,7 +79,11 @@ export class MapLibreMapAdapter implements MapView {
             this.overlays.forEach(o => this.addToStyle(o));
         });
 
-        this.markerView = new MapLibreMarkerView(this.map);
+        this.markerView = new HtmlMarkerView(new GeometryLatLng(center));
+        this.markerView.attach(this.map.getCanvasContainer());
+        const markerProjection = new MarkerProjection(this.map);
+        this.markerView.draw(markerProjection);
+        this.map.on("move", () => this.markerView.draw(markerProjection));
     }
 
     public getCenter(): LatLng {
@@ -263,50 +269,19 @@ export class MapLibreMapAdapter implements MapView {
     }
 }
 
-/**
- * Positions HTML markers over a MapLibre map. MapLibre has no layer that pans with the map, so
- * every marker is moved, without animation, whenever the map moves.
- */
-class MapLibreMarkerView implements MarkerView {
-    private readonly root = document.createElement("div");
+class MarkerProjection implements MarkerViewProjection {
+    public constructor(private readonly map: MapLibreMap) {}
 
-    // tracked by object, as routes can each show a marker for the same vehicle
-    private readonly markers = new Set<HtmlMarker>();
-
-    public constructor(private readonly map: MapLibreMap) {
-        this.root.classList.add("html-marker-view");
-        this.root.style.position = "absolute";
-        this.root.style.top = "0";
-        this.root.style.left = "0";
-        this.root.style.height = "0";
-        this.root.style.width = "0";
-        map.getCanvasContainer().appendChild(this.root);
-
-        map.on("move", () => this.markers.forEach(m => m.reposition()));
-    }
-
-    public addMarker(m: HtmlMarker): void {
-        Preconditions.assert(!this.markers.has(m), `Marker with id '${m.getId()}' was already added.`);
-        this.markers.add(m);
-
-        this.root.appendChild(m.getRootElement());
-        m.setFromLatLngToDivPixelProvider(() => this.fromLatLngToDivPixel);
-        m.onAdd();
-        m.draw(false);
-    }
-
-    public removeMarker(m: HtmlMarker): void {
-        if (this.markers.delete(m)) {
-            this.root.removeChild(m.getRootElement());
-        }
-    }
-
-    private readonly fromLatLngToDivPixel = (latLng: GeometryLatLng): Point => {
+    public readonly fromLatLngToDivPixel = (latLng: GeometryLatLng): Point => {
         // the copy of the world nearest the center, which is the one in view
         const lng = nearestLng(latLng.lng, this.map.getCenter().lng);
         const { x, y } = this.map.project([lng, latLng.lat]);
         return new Point({ x, y });
     };
+
+    public getWorldWidth(): number {
+        return TILE_SIZE * (2 ** this.map.getZoom());
+    }
 }
 
 /** A polygon approximating a circle of the given radius in metres. */
