@@ -1,3 +1,7 @@
+import "../scss/offline.scss";
+import { localStorageEnabled } from "./helpers";
+import { isDarkMode, readState } from "./state_storage";
+
 const FIRST_PROBE_DELAY = 2000;
 const MAX_PROBE_DELAY = 30 * 1000;
 const PROBE_TIMEOUT = 10 * 1000;
@@ -55,4 +59,16 @@ function reloadWhenOnline() {
     timer = setTimeout(() => void probe(), delay);
 }
 
+/** Uses the app's light or dark theme, from the same saved settings or share link the app reads. */
+function applyTheme() {
+    try {
+        const state = readState(location.hash, () => (localStorageEnabled() ? localStorage : undefined));
+        document.body.classList.toggle("theme-dark", isDarkMode(state));
+    }
+    catch {
+        // unreadable saved state: keep the light theme
+    }
+}
+
+applyTheme();
 reloadWhenOnline();

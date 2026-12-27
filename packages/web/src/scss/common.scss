@@ -1,32 +1,3 @@
-body {
-    background-color: var(--background);
-    font-family: "Roboto", sans-serif;
-    color: var(--on-background);
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    color: var(--primary-darker);
-}
-
-h1 {
-    margin-block-start: 0.5em;
-    margin-block-end: 0.5em;
-}
-
-h2 {
-    margin-block-start: 0.4em;
-    margin-block-end: 0.4em;
-}
-
-a {
-    color: inherit;
-}
-
 svg {
     height: 24px;
     width: 24px;
@@ -40,11 +11,6 @@ svg {
 
 .hide {
     display: none !important;
-}
-
-.btn {
-    cursor: pointer;
-    user-select: none;
 }
 
 .float-right {
@@ -108,15 +74,9 @@ body.theme-dark .github {
         }
 
         .btn {
+            @include themed-button(var(--error), var(--on-error));
             display: none;
-            height: 36px;
-            min-width: 84px;
             margin: 0 auto;
-            padding: 8px 12px;
-            background-color: var(--error);
-            border: none;
-            border-radius: 4px;
-            color: var(--on-error);
 
             &.show {
                 display: block;

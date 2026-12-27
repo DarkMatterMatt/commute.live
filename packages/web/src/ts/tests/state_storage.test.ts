@@ -2,7 +2,7 @@ import { Preconditions } from "@commutelive/common";
 import { compressToEncodedURIComponent } from "lz-string";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { migrateState, type ParsedState } from "../state_migration";
-import { readState, writeState } from "../state_storage";
+import { isDarkMode, readState, writeState } from "../state_storage";
 
 /** The share link state from test/snapshot.mjs. */
 const SHARE_LINK_STATE = {
@@ -60,6 +60,13 @@ describe("readState", () => {
 
     it("returns no data when nothing is stored", () => {
         expect(readState("", () => localStorage)).toEqual({ data: {}, source: undefined });
+    });
+});
+
+describe("isDarkMode", () => {
+    it("reads dark mode from the stored settings", () => {
+        expect(isDarkMode(readState(SHARE_LINK_HASH, () => undefined))).toBe(true);
+        expect(isDarkMode({ data: {}, source: undefined })).toBe(false);
     });
 });
 

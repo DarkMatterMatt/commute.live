@@ -48,3 +48,9 @@ export function writeState(state: ParsedState, storage: Storage | undefined, loc
         location.hash = compressToEncodedURIComponent(JSON.stringify(activeState));
     }
 }
+
+/** Whether the stored settings turn dark mode on. */
+export function isDarkMode({ data }: StoredState): boolean {
+    const { settings } = data;
+    return typeof settings === "object" && settings != null && "darkMode" in settings && settings.darkMode === true;
+}
