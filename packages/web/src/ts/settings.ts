@@ -8,7 +8,11 @@ function getInput(id: string): HTMLInputElement {
 const $currentRegion = getInput("s-current-region");
 
 const SETTINGS = [
-    new StringSetting<"currentRegion", "SMART" | RegionCode>("currentRegion", $currentRegion, ["SMART"]),
+    new StringSetting<"currentRegion", "SMART" | RegionCode>(
+        "currentRegion",
+        $currentRegion,
+        ["SMART", "AUS_SYD", "NZL_AKL"],
+    ),
     new BooleanSetting("darkMode", getInput("sw-dark-mode")),
     new BooleanSetting("simpleMapFeatures", getInput("sw-simple-map-features")),
     new BooleanSetting("hideAbout", getInput("sw-hide-about")),
@@ -48,13 +52,12 @@ export class Settings {
     }
 
     public setRegions(regions: RegionsDataResult): void {
-        const currentRegion = this.getSetting("currentRegion");
+        this.getSetting("currentRegion").setFilter(option => regions.some(r => r.code === option));
         for (const region of regions) {
             const option = document.createElement("option");
             option.value = region.code;
             option.textContent = `${region.country} - ${region.region}`;
             $currentRegion.appendChild(option);
-            currentRegion.addValidOption(region.code);
         }
     }
 

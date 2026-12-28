@@ -57,14 +57,25 @@ describe("StringSetting", () => {
         expect(input.value).toBe("SMART");
     });
 
-    it("accepts options added later", () => {
-        const input = createTextInput("SMART");
-        const setting = new StringSetting<"currentRegion", string>("currentRegion", input, ["SMART"]);
+    it("reads the default value when the filter rejects the option", () => {
+        const input = createTextInput("AUS_SYD");
+        const setting = new StringSetting("currentRegion", input, ["SMART", "AUS_SYD", "NZL_AKL"]);
 
-        setting.addValidOption("NZL_WLG");
-        setting.value = "NZL_WLG";
+        setting.setFilter(option => option === "NZL_AKL");
 
-        expect(setting.value).toBe("NZL_WLG");
+        expect(setting.value).toBe("SMART");
+
+        setting.value = "NZL_AKL";
+
+        expect(setting.value).toBe("NZL_AKL");
+    });
+
+    it("only allows the filter to be set once", () => {
+        const setting = new StringSetting("currentRegion", createTextInput("SMART"), ["SMART", "NZL_AKL"]);
+
+        setting.setFilter(() => true);
+
+        expect(() => setting.setFilter(() => true)).toThrow("Filter is already set");
     });
 });
 
