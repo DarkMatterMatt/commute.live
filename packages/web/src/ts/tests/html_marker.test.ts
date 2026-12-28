@@ -3,9 +3,9 @@ import { LatLng, Point, Size } from "../geometry";
 import HtmlMarker, { type HtmlMarkerOptions } from "../html_marker";
 
 /**
- * Maps 1 degree to 10 pixels, with the origin at 0° latitude and longitude.
+ * Maps 1 degree to 10%, with the origin at 0° latitude and longitude.
  */
-function fromLatLngToDivPixel(latLng: LatLng): Point {
+function fromLatLngToPercent(latLng: LatLng): Point {
     return new Point({ x: latLng.lng * 10, y: latLng.lat * 10 });
 }
 
@@ -20,36 +20,37 @@ function createMarker(opts: Partial<HtmlMarkerOptions> = {}): HtmlMarker {
 
 function addToMap(marker: HtmlMarker): void {
     document.createElement("div").append(marker.getRootElement());
-    marker.setFromLatLngToDivPixelProvider(() => fromLatLngToDivPixel);
+    marker.setFromLatLngToPercentProvider(() => fromLatLngToPercent);
 }
 
 describe("HtmlMarker", () => {
-    it("positions the marker at the projected pixel minus the anchor point", () => {
+    it("positions the marker at the projected percentage minus the anchor point in pixels", () => {
         const marker = createMarker({ anchorPoint: new Point({ x: 5, y: 8 }) });
         addToMap(marker);
 
         marker.draw();
 
-        expect(marker.getRootElement().style.left).toBe("35px");
-        expect(marker.getRootElement().style.top).toBe("22px");
+        const { left, top, marginLeft, marginTop } = marker.getRootElement().style;
+        expect({ left, top }).toEqual({ left: "40%", top: "30%" });
+        expect({ marginLeft, marginTop }).toEqual({ marginLeft: "-5px", marginTop: "-8px" });
     });
 
     it("isn't positioned until it has a parent node and a projection", () => {
         const marker = createMarker();
         const root = marker.getRootElement();
 
-        marker.setFromLatLngToDivPixelProvider(() => fromLatLngToDivPixel);
+        marker.setFromLatLngToPercentProvider(() => fromLatLngToPercent);
         marker.draw();
         expect(root.style.left).toBe("");
 
         document.createElement("div").append(root);
-        marker.setFromLatLngToDivPixelProvider(() => null);
+        marker.setFromLatLngToPercentProvider(() => null);
         marker.draw();
         expect(root.style.left).toBe("");
 
-        marker.setFromLatLngToDivPixelProvider(() => fromLatLngToDivPixel);
+        marker.setFromLatLngToPercentProvider(() => fromLatLngToPercent);
         marker.draw();
-        expect(root.style.left).toBe("40px");
+        expect(root.style.left).toBe("40%");
     });
 
     it("applies the opacity and size to the element", () => {
@@ -92,12 +93,12 @@ describe("HtmlMarker", () => {
         const root = marker.getRootElement();
         addToMap(marker);
         marker.draw();
-        marker.setFromLatLngToDivPixelProvider(() => latLng => new Point({ x: latLng.lng, y: latLng.lat }));
+        marker.setFromLatLngToPercentProvider(() => latLng => new Point({ x: latLng.lng, y: latLng.lat }));
 
         marker.setPosition(new LatLng({ lat: 3, lng: 4 }));
-        expect(root.style.left).toBe("40px");
+        expect(root.style.left).toBe("40%");
 
         marker.setPosition(new LatLng({ lat: 3, lng: 5 }));
-        expect(root.style.left).toBe("5px");
+        expect(root.style.left).toBe("5%");
     });
 });

@@ -1,8 +1,8 @@
 import { type LatLng, Preconditions } from "@commutelive/common";
 import { LatLng as GeometryLatLng } from "../geometry";
 import HtmlMarkerView from "../html_marker_view";
+import { CheckedMapCanvasProjection } from "../map_canvas_projection";
 import { getTheme } from "../map_themes";
-import { CheckedMapCanvasProjection } from "../shifted_map_canvas_projection";
 import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
 
 const DARK_BACKGROUND = "#17263c";
