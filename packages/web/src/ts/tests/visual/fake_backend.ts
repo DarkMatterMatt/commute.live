@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { Page, Route } from "@playwright/test";
+import { googleFontsCss } from "./fonts";
 
 // Maps API keys for tests are usually restricted to localhost
 export const APP_URL = "http://localhost:8080/";
 
 const DIST_DIR = join(__dirname, "../../../../dist");
-const FONTS_DIR = join(require.resolve("@fontsource/roboto/package.json"), "../files");
 // Recorded from api.commute.live's FAKE_NZL_AKL region on 2026-12-24, keyed by the last part of
 // the path and the query string, with every vehicle's lastUpdated set to the same time
 const API_FIXTURES = join(__dirname, "fixtures/api_responses.json");
@@ -20,16 +20,8 @@ const CONTENT_TYPES: Record<string, string> = {
     ".png": "image/png",
     ".svg": "image/svg+xml",
     ".txt": "text/plain",
-    ".woff2": "font/woff2",
     ".xml": "application/xml",
 };
-
-// The Roboto weights index.html asks Google Fonts for, served from @fontsource/roboto
-const ROBOTO_CSS = [400, 700].map(weight => `@font-face {
-    font-family: "Roboto";
-    font-weight: ${weight};
-    src: url("${APP_URL}fonts/roboto-latin-${weight}-normal.woff2") format("woff2");
-}`).join("\n");
 
 async function fulfillFile(route: Route, file: string) {
     try {
@@ -45,13 +37,10 @@ async function fulfillFile(route: Route, file: string) {
 export async function serveApp(page: Page): Promise<void> {
     await page.route(`${APP_URL}**`, route => {
         const path = new URL(route.request().url()).pathname;
-        if (path.startsWith("/fonts/")) {
-            return fulfillFile(route, join(FONTS_DIR, normalize(path.slice("/fonts/".length))));
-        }
         return fulfillFile(route, join(DIST_DIR, normalize(path === "/" ? "/index.html" : path)));
     });
     await page.route("https://fonts.googleapis.com/css2?**", route => (
-        route.fulfill({ contentType: "text/css", body: ROBOTO_CSS })
+        route.fulfill({ contentType: "text/css", body: googleFontsCss(route.request().url()) })
     ));
 }
 
