@@ -38,12 +38,34 @@ describe("BooleanSetting", () => {
 describe("StringSetting", () => {
     it("reads and writes the input's value", () => {
         const input = createTextInput("marker");
-        const setting = new StringSetting<"markerType", "marker" | "pointyCircle">("markerType", input);
+        const options = new Set(["marker", "pointyCircle"] as const);
+        const setting = new StringSetting("markerType", input, options, "marker");
 
         setting.value = "pointyCircle";
 
         expect(input.value).toBe("pointyCircle");
-        expect(setting.defaultValue).toBe("marker");
+        expect(setting.value).toBe("pointyCircle");
+    });
+
+    it("reads the default value when the input's value isn't a valid option", () => {
+        const input = createTextInput("NZL_WLG");
+        const setting = new StringSetting("currentRegion", input, new Set(["SMART", "NZL_AKL"]), "SMART");
+
+        expect(setting.value).toBe("SMART");
+
+        setting.value = "SMART";
+
+        expect(input.value).toBe("SMART");
+    });
+
+    it("accepts options added later", () => {
+        const input = createTextInput("SMART");
+        const setting = new StringSetting("currentRegion", input, new Set(["SMART", "NZL_AKL"]), "SMART");
+
+        setting.addValidOption("NZL_WLG");
+        setting.value = "NZL_WLG";
+
+        expect(setting.value).toBe("NZL_WLG");
     });
 });
 
@@ -81,7 +103,12 @@ describe("Setting change listeners", () => {
     });
 
     it("notifies change listeners, but not user change listeners, when set in code", () => {
-        const setting = new StringSetting("currentRegion", createTextInput("SMART"));
+        const setting = new StringSetting(
+            "currentRegion",
+            createTextInput("SMART"),
+            new Set(["SMART", "NZL_AKL"]),
+            "SMART",
+        );
         const listener = vi.fn();
         const userListener = vi.fn();
         setting.addChangeListener(listener, false);

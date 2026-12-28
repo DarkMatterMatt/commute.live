@@ -51,15 +51,33 @@ export class BooleanSetting<Name extends string> extends Setting<Name, boolean> 
     }
 }
 
-export class StringSetting<Name extends string, V extends string> extends Setting<Name, V> {
-    public readonly defaultValue = this.value;
+export class StringSetting<
+    Name extends string,
+    T extends string,
+    D extends T | undefined,
+> extends Setting<Name, T | D> {
+    private readonly validOptions: Set<T>;
 
-    public get value() {
-        return this.$elem.value as V;
+    public constructor(
+        name: Name,
+        $elem: HTMLInputElement,
+        validOptions: ReadonlySet<T>,
+        public readonly defaultValue: D,
+    ) {
+        super(name, $elem);
+        this.validOptions = new Set(validOptions);
     }
 
-    public set value(x) {
-        if (this.value !== x) {
+    public addValidOption(option: T): void {
+        this.validOptions.add(option);
+    }
+
+    public get value(): T | D {
+        return [...this.validOptions].find(option => option === this.$elem.value) ?? this.defaultValue;
+    }
+
+    public set value(x: T) {
+        if (this.$elem.value !== x) {
             this.$elem.value = x;
             this.triggerChange();
         }

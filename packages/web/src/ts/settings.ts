@@ -10,7 +10,7 @@ function getInput(id: string): HTMLInputElement {
 const $currentRegion = getInput("s-current-region");
 
 const SETTINGS = [
-    new StringSetting<"currentRegion", "SMART" | RegionCode>("currentRegion", $currentRegion),
+    new StringSetting("currentRegion", $currentRegion, new Set<"SMART" | RegionCode>(["SMART"]), "SMART"),
     new BooleanSetting("darkMode", getInput("sw-dark-mode")),
     new BooleanSetting("simpleMapFeatures", getInput("sw-simple-map-features")),
     new BooleanSetting("hideAbout", getInput("sw-hide-about")),
@@ -22,7 +22,12 @@ const SETTINGS = [
     new BooleanSetting("snapToRoute", getInput("sw-snap-to-route")),
     new BooleanSetting("showTransitRoutes", getInput("sw-show-transit-routes")),
     new BooleanSetting("showSchoolBuses", getInput("sw-show-school-buses")),
-    new StringSetting<"markerType", MarkerType>("markerType", getInput("s-marker-type")),
+    new StringSetting(
+        "markerType",
+        getInput("s-marker-type"),
+        new Set<MarkerType>(["marker", "pointyCircle"]),
+        "pointyCircle",
+    ),
 ] as const;
 
 type SettingsUnion = typeof SETTINGS[number];
@@ -52,11 +57,13 @@ export class Settings {
     public async init(api: Api) {
         // load regions from API
         const regions = await api.queryRegions();
+        const currentRegion = this.getSetting("currentRegion");
         for (const region of regions) {
             const option = document.createElement("option");
             option.value = region.code;
             option.textContent = `${region.country} - ${region.region}`;
             $currentRegion.appendChild(option);
+            currentRegion.addValidOption(region.code);
         }
     }
 
