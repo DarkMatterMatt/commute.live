@@ -1,49 +1,44 @@
 import { Preconditions } from "@commutelive/common";
-import { LatLng } from "./geometry";
+import type { LatLng } from "./geometry";
 import type HtmlMarker from "./html_marker";
 import type { MarkerView } from "./map/map";
-import { CheckedMapCanvasProjection, type MapCanvasProjection, ShiftedMapCanvasProjection  } from "./shifted_map_canvas_projection";
+import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "./shifted_map_canvas_projection";
 
-class HtmlMarkerView extends google.maps.OverlayView implements MarkerView {
-    private root = document.createElement("div");
+export interface MarkerViewProjection extends MapCanvasProjection {
+    getWorldWidth(): number;
+}
 
-    private referencePoint: LatLng;
+export default class HtmlMarkerView implements MarkerView {
+    private readonly root = document.createElement("div");
 
     // tracked by object, as routes can each show a marker for the same vehicle
-    private markers = new Set<HtmlMarker>();
+    private readonly markers = new Set<HtmlMarker>();
 
     private worldWidth: number | null = null;
 
     private shiftedProj: MapCanvasProjection | null = null;
 
-    private hasDrawn = false;
+    private attached = false;
 
-    private hasAdded = false;
-
-    constructor(map: google.maps.Map) {
-        super();
-        this.referencePoint = new LatLng(Preconditions.checkExists(map.getCenter()).toJSON());
-        this.setMap(map);
-    }
-
-    public onAdd(): void {
-        this.hasAdded = true;
+    public constructor(private readonly referencePoint: LatLng) {
         this.root.classList.add("html-marker-view");
         this.root.style.position = "absolute";
         this.root.style.height = "0";
         this.root.style.width = "0";
-        Preconditions.checkExists(this.getPanes()).markerLayer.appendChild(this.root);
+    }
+
+    public attach(parent: Element): void {
+        this.attached = true;
+        parent.appendChild(this.root);
         this.markers.forEach(m => m.onAdd());
     }
 
-    public onRemove(): void {
+    public detach(): void {
+        this.attached = false;
         this.root.parentNode?.removeChild(this.root);
     }
 
-    public draw(): void {
-        this.hasDrawn = true;
-
-        const proj = new CheckedMapCanvasProjection(this.getProjection());
+    public draw(proj: MarkerViewProjection): void {
         const pos = proj.fromLatLngToDivPixel(this.referencePoint);
         this.shiftedProj = new ShiftedMapCanvasProjection(proj, pos.y, pos.x);
 
@@ -57,10 +52,6 @@ class HtmlMarkerView extends google.maps.OverlayView implements MarkerView {
         }
     }
 
-    public getRootElement(): HTMLDivElement {
-        return this.root;
-    }
-
     public addMarker(m: HtmlMarker): void {
         Preconditions.assert(!this.markers.has(m), `Marker with id '${m.getId()}' was already added.`);
         this.markers.add(m);
@@ -68,10 +59,10 @@ class HtmlMarkerView extends google.maps.OverlayView implements MarkerView {
         this.root.appendChild(m.getRootElement());
         m.setFromLatLngToDivPixelProvider(this.fromLatLngToDivPixelProvider);
 
-        if (this.hasAdded) {
+        if (this.attached) {
             m.onAdd();
         }
-        if (this.hasDrawn) {
+        if (this.shiftedProj != null) {
             m.draw(false);
         }
     }
@@ -84,5 +75,3 @@ class HtmlMarkerView extends google.maps.OverlayView implements MarkerView {
 
     private readonly fromLatLngToDivPixelProvider = () => this.shiftedProj && this.shiftedProj.fromLatLngToDivPixel;
 }
-
-export default HtmlMarkerView;

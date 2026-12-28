@@ -1,6 +1,8 @@
 import { type LatLng, Preconditions } from "@commutelive/common";
+import { LatLng as GeometryLatLng } from "../geometry";
 import HtmlMarkerView from "../html_marker_view";
 import { getTheme } from "../map_themes";
+import { CheckedMapCanvasProjection } from "../shifted_map_canvas_projection";
 import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
 
 const DARK_BACKGROUND = "#17263c";
@@ -25,7 +27,8 @@ export class GoogleMapAdapter implements MapView {
             backgroundColor: theme.darkMode ? DARK_BACKGROUND : undefined,
             styles: getTheme(theme.darkMode, theme.simpleFeatures),
         });
-        this.markerView = new HtmlMarkerView(this.map);
+        this.markerView = new HtmlMarkerView(new GeometryLatLng(this.getCenter()));
+        new MarkerOverlay(this.markerView).setMap(this.map);
     }
 
     public getCenter(): LatLng {
@@ -108,4 +111,22 @@ function createLocationIcon(): google.maps.Icon {
         scaledSize: new google.maps.Size(12, 12),
         anchor: new google.maps.Point(6, 6),
     };
+}
+
+class MarkerOverlay extends google.maps.OverlayView {
+    public constructor(private readonly markerView: HtmlMarkerView) {
+        super();
+    }
+
+    public onAdd(): void {
+        this.markerView.attach(Preconditions.checkExists(this.getPanes()).markerLayer);
+    }
+
+    public onRemove(): void {
+        this.markerView.detach();
+    }
+
+    public draw(): void {
+        this.markerView.draw(new CheckedMapCanvasProjection(this.getProjection()));
+    }
 }
