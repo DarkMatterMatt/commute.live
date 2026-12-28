@@ -51,32 +51,29 @@ export class BooleanSetting<Name extends string> extends Setting<Name, boolean> 
     }
 }
 
-export class StringSetting<
-    Name extends string,
-    T extends string,
-    D extends T | undefined,
-> extends Setting<Name, T | D> {
-    private readonly validOptions: Set<T>;
+export class StringSetting<Name extends string, V extends string> extends Setting<Name, V> {
+    public readonly defaultValue: V;
 
-    public constructor(
-        name: Name,
-        $elem: HTMLInputElement,
-        validOptions: ReadonlySet<T>,
-        public readonly defaultValue: D,
-    ) {
+    private readonly validOptions: V[];
+
+    /**
+     * @param validOptions the first option is the default
+     */
+    public constructor(name: Name, $elem: HTMLInputElement, validOptions: readonly [V, ...V[]]) {
         super(name, $elem);
-        this.validOptions = new Set(validOptions);
+        [this.defaultValue] = validOptions;
+        this.validOptions = [...validOptions];
     }
 
-    public addValidOption(option: T): void {
-        this.validOptions.add(option);
+    public addValidOption(option: V): void {
+        this.validOptions.push(option);
     }
 
-    public get value(): T | D {
-        return [...this.validOptions].find(option => option === this.$elem.value) ?? this.defaultValue;
+    public get value() {
+        return this.validOptions.find(option => option === this.$elem.value) ?? this.defaultValue;
     }
 
-    public set value(x: T) {
+    public set value(x) {
         if (this.$elem.value !== x) {
             this.$elem.value = x;
             this.triggerChange();

@@ -1,7 +1,6 @@
 import type { RegionCode } from "@commutelive/common";
 import type Api from "./api";
 import { BooleanSetting, StringSetting } from "./setting";
-import type { MarkerType } from "./types";
 
 function getInput(id: string): HTMLInputElement {
     return document.getElementById(id) as HTMLInputElement;
@@ -10,7 +9,7 @@ function getInput(id: string): HTMLInputElement {
 const $currentRegion = getInput("s-current-region");
 
 const SETTINGS = [
-    new StringSetting("currentRegion", $currentRegion, new Set<"SMART" | RegionCode>(["SMART"]), "SMART"),
+    new StringSetting<"currentRegion", "SMART" | RegionCode>("currentRegion", $currentRegion, ["SMART"]),
     new BooleanSetting("darkMode", getInput("sw-dark-mode")),
     new BooleanSetting("simpleMapFeatures", getInput("sw-simple-map-features")),
     new BooleanSetting("hideAbout", getInput("sw-hide-about")),
@@ -22,12 +21,7 @@ const SETTINGS = [
     new BooleanSetting("snapToRoute", getInput("sw-snap-to-route")),
     new BooleanSetting("showTransitRoutes", getInput("sw-show-transit-routes")),
     new BooleanSetting("showSchoolBuses", getInput("sw-show-school-buses")),
-    new StringSetting(
-        "markerType",
-        getInput("s-marker-type"),
-        new Set<MarkerType>(["marker", "pointyCircle"]),
-        "pointyCircle",
-    ),
+    new StringSetting("markerType", getInput("s-marker-type"), ["pointyCircle", "marker"] as const),
 ] as const;
 
 type SettingsUnion = typeof SETTINGS[number];
