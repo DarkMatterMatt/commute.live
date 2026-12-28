@@ -7,7 +7,7 @@ import Api, { NetworkError } from "./api";
 import { ConsoleAnalytics } from "./console_analytics";
 import { largeScreen } from "./helpers";
 import { loadMapLibrary } from "./map/load_map";
-import { isMapProvider, type MapOptions, type MapTheme, type MapView } from "./map/map";
+import type { MapOptions, MapTheme, MapView } from "./map/map";
 import { PostHogAnalytics } from "./posthog_analytics";
 import Search from "./search";
 import { settings } from "./settings";
@@ -201,9 +201,6 @@ function onGeolocationError(err: GeolocationPositionError) {
 
     const { map: { center, zoom } } = await state.load();
 
-    if (!isMapProvider(settings.getVal("mapProvider"))) {
-        settings.setVal("mapProvider", settings.getSetting("mapProvider").defaultValue);
-    }
     let createMap: (options: MapOptions) => MapView;
     try {
         createMap = await loadMapLibrary(settings.getVal("mapProvider"), process.env.GMAPS_KEY ?? "");

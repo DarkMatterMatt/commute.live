@@ -36,16 +36,6 @@ function htmlValues(): Plugin {
     };
 }
 
-/** MapLibre's package marks its worker as free of side effects, but the worker starts itself. */
-function maplibreWorkerSideEffects(): Plugin {
-    return {
-        name: "maplibre-worker-side-effects",
-        transform(code, id) {
-            return id.endsWith("maplibre-gl-worker.mjs") ? { code, moduleSideEffects: true } : null;
-        },
-    };
-}
-
 /** Writes version.json, which open tabs poll to find out a newer version is deployed. */
 function versionFile(sha: string): Plugin {
     return {
@@ -124,11 +114,6 @@ export default defineConfig(({ command }) => {
             // keep icons and other assets as files rather than data URLs
             assetsInlineLimit: 0,
             sourcemap: env.SENTRY_AUTH_TOKEN ? "hidden" : false,
-        },
-        worker: {
-            // MapLibre starts its worker as a module
-            format: "es",
-            plugins: () => [maplibreWorkerSideEffects()],
         },
         experimental: {
             renderBuiltUrl(filename, { hostType }) {

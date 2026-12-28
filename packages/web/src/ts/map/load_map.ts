@@ -1,3 +1,4 @@
+import { UnreachableError } from "@commutelive/common";
 import type { MapOptions, MapProvider, MapView } from "./map";
 
 export async function loadMapLibrary(
@@ -19,6 +20,8 @@ export async function loadMapLibrary(
             const { MapLibreMapAdapter } = await import("./maplibre_map");
             return options => new MapLibreMapAdapter(options);
         }
+        default:
+            throw new UnreachableError(provider);
     }
 }
 

@@ -1,11 +1,11 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { LatLng } from "@commutelive/common";
 import { type AddLayerObject, GeoJSONSource, Map as MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { LatLng as GeometryLatLng, Point } from "../geometry";
 import { normalizeLng } from "../helpers";
 import HtmlMarkerView, { type MarkerViewProjection } from "../html_marker_view";
 import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
-import workerUrl from "./maplibre_worker?worker&url";
 
 export interface MapStyle {
     url: string;
@@ -53,7 +53,7 @@ const PARKS_ONLY: NonNullable<Parameters<MapLibreMap["setFilter"]>[1]> = ["==", 
 
 const TILE_SIZE = 512;
 
-/** MapLibre's tiles are 512px and Google's are 256px, so the same view is one zoom level lower. */
+/** MapLibre's world is 512 × 2^zoom pixels wide, so the same view is one zoom level lower. */
 const GOOGLE_ZOOM_OFFSET = 1;
 
 const LOCATION_COLOR = "#4286f5";
