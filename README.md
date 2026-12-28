@@ -49,7 +49,7 @@ Screenshot tests in `packages/web/src/ts/tests/visual/` load the built web app i
 npx nx run @commutelive/web:visual
 ```
 
-Fonts and anti-aliasing differ between operating systems, so the snapshots come from CI, which runs these tests in Playwright's Linux image. When a pull request changes the app's look on purpose, the failed check uploads a `visual-snapshots` artifact: copy its files over `snapshots/` and commit them. The `visual-diffs` artifact shows what changed.
+Text is smoothed and spaced differently on each operating system, even in the same font, so the snapshots come from CI, which runs these tests in Playwright's Linux image. When a pull request changes the app's look on purpose, the failed check uploads a `visual-snapshots` artifact: copy its files over `snapshots/` and commit them. The `visual-diffs` artifact shows what changed.
 
 ## Acknowledgements
 
