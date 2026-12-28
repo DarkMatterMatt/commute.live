@@ -378,6 +378,9 @@ body.theme-dark .github {
         }
 
         .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
             margin-top: auto;
             padding: 1em 0;
             font-size: 0.8em;
