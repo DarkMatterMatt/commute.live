@@ -34,6 +34,22 @@ function createMarker(): HtmlMarker {
     });
 }
 
+function getViewRoot(parent: Element): HTMLElement {
+    const viewRoot = parent.firstElementChild;
+    Preconditions.assert(viewRoot instanceof HTMLElement);
+    return viewRoot;
+}
+
+/** Resolves the marker's percentages to pixels, as happy-dom has no layout. */
+function getPixelOffset(marker: HtmlMarker, viewRoot: HTMLElement): Point {
+    const { left, top } = marker.getRootElement().style;
+    const { width, height } = viewRoot.style;
+    return new Point({
+        x: parseFloat(left) / 100 * parseFloat(width),
+        y: parseFloat(top) / 100 * parseFloat(height),
+    });
+}
+
 describe("HtmlMarkerView", () => {
     it("positions markers relative to the reference point", () => {
         const referencePoint = new LatLng({ lat: 1, lng: 2 });
@@ -45,16 +61,16 @@ describe("HtmlMarkerView", () => {
 
         view.draw(new FakeProjection(10, 0));
 
-        const viewRoot = parent.firstElementChild;
-        Preconditions.assert(viewRoot instanceof HTMLElement);
+        const viewRoot = getViewRoot(parent);
         expect(viewRoot.contains(marker.getRootElement())).toBe(true);
         expect(viewRoot.style.left).toBe("20px");
         expect(viewRoot.style.top).toBe("10px");
-        expect(marker.getRootElement().style.left).toBe("20px");
-        expect(marker.getRootElement().style.top).toBe("20px");
+        const offset = getPixelOffset(marker, viewRoot);
+        expect(offset.x).toBeCloseTo(20);
+        expect(offset.y).toBeCloseTo(20);
     });
 
-    it("keeps markers animating while panning, and moves them to the new scale after zooming", () => {
+    it("keeps markers animating while panning and zooming, and moves them to the new scale", () => {
         const referencePoint = new LatLng({ lat: 1, lng: 2 });
         const view = new HtmlMarkerView(referencePoint);
         const marker = createMarker();
@@ -67,13 +83,15 @@ describe("HtmlMarkerView", () => {
         marker.setPosition(newPosition);
 
         view.draw(new FakeProjection(10, 100));
-        const viewRoot = parent.firstElementChild;
-        Preconditions.assert(viewRoot instanceof HTMLElement);
+        const viewRoot = getViewRoot(parent);
         expect(viewRoot.style.left).toBe("120px");
         expect(markerRoot.style.transition).toBe("all 500ms linear");
-        expect(markerRoot.style.left).toBe("30px");
+        expect(getPixelOffset(marker, viewRoot).x).toBeCloseTo(30);
+        const { left } = markerRoot.style;
 
         view.draw(new FakeProjection(20, 100));
-        expect(markerRoot.style.left).toBe("60px");
+        expect(getPixelOffset(marker, viewRoot).x).toBeCloseTo(60);
+        expect(markerRoot.style.transition).toBe("all 500ms linear");
+        expect(markerRoot.style.left).toBe(left);
     });
 });
