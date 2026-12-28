@@ -1,3 +1,5 @@
+import { Preconditions } from "@commutelive/common";
+
 export abstract class Setting<Name extends string, V> {
     private changeListeners: ((value: V, name: Name) => void)[] = [];
 
@@ -52,14 +54,37 @@ export class BooleanSetting<Name extends string> extends Setting<Name, boolean> 
 }
 
 export class StringSetting<Name extends string, V extends string> extends Setting<Name, V> {
-    public readonly defaultValue = this.value;
+    public readonly defaultValue: V;
+
+    private filter: ((option: V) => boolean) | undefined;
+
+    /**
+     * @param validOptions the first option is the default
+     */
+    public constructor(
+        name: Name,
+        $elem: HTMLInputElement,
+        private readonly validOptions: readonly [V, ...V[]],
+    ) {
+        super(name, $elem);
+        [this.defaultValue] = validOptions;
+    }
+
+    public setFilter(filter: (option: V) => boolean): void {
+        Preconditions.assert(this.filter == null, `Filter is already set for setting: ${this.name}`);
+        this.filter = filter;
+    }
 
     public get value() {
-        return this.$elem.value as V;
+        const option = this.validOptions.find(o => o === this.$elem.value);
+        if (option == null || this.filter?.(option) === false) {
+            return this.defaultValue;
+        }
+        return option;
     }
 
     public set value(x) {
-        if (this.value !== x) {
+        if (this.$elem.value !== x) {
             this.$elem.value = x;
             this.triggerChange();
         }

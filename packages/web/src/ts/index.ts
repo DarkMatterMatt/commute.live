@@ -209,7 +209,7 @@ function onGeolocationError(err: GeolocationPositionError) {
      * Pre-init
      */
 
-    await settings.init(api);
+    settings.setRegions(await api.queryRegions());
 
     const { map: { center, zoom } } = await state.load();
 
