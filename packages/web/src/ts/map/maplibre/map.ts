@@ -2,14 +2,14 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { LatLng } from "@commutelive/common";
 import { Map as MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { LatLng as GeometryLatLng, Point } from "../geometry";
-import { normalizeLng } from "../helpers";
-import HtmlMarkerView, { type MarkerViewProjection } from "../html_marker_view";
-import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
-import { MapLibreLocation } from "./maplibre_location";
-import { addParkLayers, getStyle, setSimpleFeatures } from "./maplibre_map_themes";
-import { MapLibreOverlays } from "./maplibre_overlays";
-import { MapLibrePolyline } from "./maplibre_polyline";
+import { LatLng as GeometryLatLng, Point } from "../../geometry";
+import { normalizeLng } from "../../helpers";
+import HtmlMarkerView, { type MarkerViewProjection } from "../../html_marker_view";
+import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "../map";
+import { MapLibreLocation } from "./location";
+import { MapLibreOverlays } from "./overlays";
+import { MapLibrePolyline } from "./polyline";
+import { addParkLayers, getStyle, setSimpleFeatures } from "./themes";
 
 const TILE_SIZE = 512;
 

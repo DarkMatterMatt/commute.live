@@ -9,7 +9,7 @@ export async function loadMapLibrary(
         case "google": {
             await loadGoogleMapsApi(googleMapsKey);
             // Its marker overlay extends a Google Maps class, so import it after the API loads
-            const { GoogleMapAdapter } = await import("./google_map");
+            const { GoogleMapAdapter } = await import("./google_maps/map");
             return options => new GoogleMapAdapter(options);
         }
         case "maplibre": {
@@ -17,7 +17,7 @@ export async function loadMapLibrary(
             if (document.createElement("canvas").getContext("webgl2") == null) {
                 return loadMapLibrary("google", googleMapsKey);
             }
-            const { MapLibreMapAdapter } = await import("./maplibre_map");
+            const { MapLibreMapAdapter } = await import("./maplibre/map");
             return options => new MapLibreMapAdapter(options);
         }
         default:

@@ -1,5 +1,5 @@
 import type { LatLng } from "@commutelive/common";
-import type { MapLibreOverlays, Overlay } from "./maplibre_overlays";
+import type { MapLibreOverlays, Overlay } from "./overlays";
 
 const COLOR = "#4286f5";
 

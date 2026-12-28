@@ -1,5 +1,5 @@
-import type { MapPolyline, PolylineOptions } from "./map";
-import type { MapLibreOverlays, Overlay } from "./maplibre_overlays";
+import type { MapPolyline, PolylineOptions } from "../map";
+import type { MapLibreOverlays, Overlay } from "./overlays";
 
 const LINE_WIDTH = 3;
 
