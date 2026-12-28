@@ -35,7 +35,7 @@ export default class HtmlMarkerView implements MarkerView {
 
     public detach(): void {
         this.attached = false;
-        this.root.parentNode?.removeChild(this.root);
+        this.root.remove();
     }
 
     public draw(proj: MarkerViewProjection): void {
