@@ -71,13 +71,13 @@ export class StringSetting<Name extends string, V extends string> extends Settin
     }
 
     public setFilter(filter: (option: V) => boolean): void {
-        Preconditions.assert(this.filter === undefined, `Filter is already set for setting: ${this.name}`);
+        Preconditions.assert(this.filter == null, `Filter is already set for setting: ${this.name}`);
         this.filter = filter;
     }
 
     public get value() {
         const option = this.validOptions.find(o => o === this.$elem.value);
-        if (option === undefined || this.filter?.(option) === false) {
+        if (option == null || this.filter?.(option) === false) {
             return this.defaultValue;
         }
         return option;
