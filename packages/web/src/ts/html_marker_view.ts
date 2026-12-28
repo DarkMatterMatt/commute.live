@@ -1,30 +1,38 @@
 import { Preconditions } from "@commutelive/common";
-import type { LatLng } from "./geometry";
+import { type LatLng, Point } from "./geometry";
 import type HtmlMarker from "./html_marker";
 import type { MarkerView } from "./map/map";
-import { type MapCanvasProjection, ShiftedMapCanvasProjection } from "./shifted_map_canvas_projection";
+import type { MapCanvasProjection } from "./map_canvas_projection";
 
 export interface MarkerViewProjection extends MapCanvasProjection {
     getWorldWidth(): number;
 }
 
+/**
+ * The view's size as a fraction of the world's width. Browsers can't lay out an element
+ * as wide as the whole world when zoomed in: Firefox limits lengths to about 18 million pixels.
+ */
+const WORLD_FRACTION = 1 / 256;
+
+/**
+ * Scales with the world, and positions markers as percentages of its size, so that zooming
+ * moves the markers without interrupting their transitions.
+ */
 export default class HtmlMarkerView implements MarkerView {
     private readonly root = document.createElement("div");
 
     // tracked by object, as routes can each show a marker for the same vehicle
     private readonly markers = new Set<HtmlMarker>();
 
-    private worldWidth: number | null = null;
-
-    private shiftedProj: MapCanvasProjection | null = null;
+    private proj: MarkerViewProjection | null = null;
 
     private attached = false;
 
     public constructor(private readonly referencePoint: LatLng) {
         this.root.classList.add("html-marker-view");
         this.root.style.position = "absolute";
-        this.root.style.height = "0";
-        this.root.style.width = "0";
+        // the view covers part of the map, which still needs to receive events
+        this.root.style.pointerEvents = "none";
     }
 
     public attach(parent: Element): void {
@@ -39,15 +47,17 @@ export default class HtmlMarkerView implements MarkerView {
     }
 
     public draw(proj: MarkerViewProjection): void {
-        const pos = proj.fromLatLngToDivPixel(this.referencePoint);
-        this.shiftedProj = new ShiftedMapCanvasProjection(proj, pos.y, pos.x);
+        const isFirstDraw = this.proj == null;
+        this.proj = proj;
 
+        const pos = proj.fromLatLngToDivPixel(this.referencePoint);
+        const size = proj.getWorldWidth() * WORLD_FRACTION;
         this.root.style.top = `${pos.y}px`;
         this.root.style.left = `${pos.x}px`;
+        this.root.style.width = `${size}px`;
+        this.root.style.height = `${size}px`;
 
-        // only redraw markers when zoom/width changes (don't redraw when panning)
-        if (proj.getWorldWidth() !== this.worldWidth) {
-            this.worldWidth = proj.getWorldWidth();
+        if (isFirstDraw) {
             this.markers.forEach(m => m.draw(false));
         }
     }
@@ -57,12 +67,12 @@ export default class HtmlMarkerView implements MarkerView {
         this.markers.add(m);
 
         this.root.appendChild(m.getRootElement());
-        m.setFromLatLngToDivPixelProvider(this.fromLatLngToDivPixelProvider);
+        m.setFromLatLngToPercentProvider(this.fromLatLngToPercentProvider);
 
         if (this.attached) {
             m.onAdd();
         }
-        if (this.shiftedProj != null) {
+        if (this.proj != null) {
             m.draw(false);
         }
     }
@@ -73,5 +83,18 @@ export default class HtmlMarkerView implements MarkerView {
         }
     }
 
-    private readonly fromLatLngToDivPixelProvider = () => this.shiftedProj && this.shiftedProj.fromLatLngToDivPixel;
+    private readonly fromLatLngToPercentProvider = () => {
+        const { proj } = this;
+        return proj && ((latLng: LatLng) => this.fromLatLngToPercent(proj, latLng));
+    };
+
+    private fromLatLngToPercent(proj: MarkerViewProjection, latLng: LatLng): Point {
+        const size = proj.getWorldWidth() * WORLD_FRACTION;
+        const reference = proj.fromLatLngToDivPixel(this.referencePoint);
+        const pixel = proj.fromLatLngToDivPixel(latLng);
+        return new Point({
+            x: (pixel.x - reference.x) / size * 100,
+            y: (pixel.y - reference.y) / size * 100,
+        });
+    }
 }

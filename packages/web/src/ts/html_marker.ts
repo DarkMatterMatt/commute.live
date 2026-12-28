@@ -25,10 +25,10 @@ export default class HtmlMarker {
     private position: LatLng | null = null;
 
     /**
-     * Returns a projection from coordinates to pixel space, if one is available.
+     * Returns a projection from coordinates to percentages of the parent's size, if available.
      * Initially, no projection is available and this marker will not be drawn on screen.
      */
-    private fromLatLngToDivPixelProvider: () => ((latLng: LatLng) => Point) | null = () => null;
+    private fromLatLngToPercentProvider: () => ((latLng: LatLng) => Point) | null = () => null;
 
     // container element so we don't modify the user's transitions
     private root = document.createElement("div");
@@ -68,8 +68,8 @@ export default class HtmlMarker {
             return;
         }
         // don't draw if we can't calculate the position
-        const fromLatLngToDivPixel = this.fromLatLngToDivPixelProvider();
-        if (this.position == null || fromLatLngToDivPixel == null) {
+        const fromLatLngToPercent = this.fromLatLngToPercentProvider();
+        if (this.position == null || fromLatLngToPercent == null) {
             return;
         }
 
@@ -91,9 +91,11 @@ export default class HtmlMarker {
 
         this.elem.style.opacity = `${this.opacity}`;
 
-        const coords = fromLatLngToDivPixel(this.position);
-        this.root.style.left = `${coords.x - this.anchorPoint.x}px`;
-        this.root.style.top = `${coords.y - this.anchorPoint.y}px`;
+        const coords = fromLatLngToPercent(this.position);
+        this.root.style.left = `${coords.x}%`;
+        this.root.style.top = `${coords.y}%`;
+        this.root.style.marginLeft = `${-this.anchorPoint.x}px`;
+        this.root.style.marginTop = `${-this.anchorPoint.y}px`;
     }
 
     public getAnchorPoint(): Point {
@@ -168,8 +170,8 @@ export default class HtmlMarker {
         }
     }
 
-    public setFromLatLngToDivPixelProvider(provider: HtmlMarker["fromLatLngToDivPixelProvider"]): void {
-        this.fromLatLngToDivPixelProvider = provider;
+    public setFromLatLngToPercentProvider(provider: HtmlMarker["fromLatLngToPercentProvider"]): void {
+        this.fromLatLngToPercentProvider = provider;
     }
 
     public setSize(size: Size | null): void {
