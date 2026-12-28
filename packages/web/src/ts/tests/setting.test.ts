@@ -38,12 +38,44 @@ describe("BooleanSetting", () => {
 describe("StringSetting", () => {
     it("reads and writes the input's value", () => {
         const input = createTextInput("marker");
-        const setting = new StringSetting<"markerType", "marker" | "pointyCircle">("markerType", input);
+        const setting = new StringSetting("markerType", input, ["marker", "pointyCircle"] as const);
 
         setting.value = "pointyCircle";
 
         expect(input.value).toBe("pointyCircle");
-        expect(setting.defaultValue).toBe("marker");
+        expect(setting.value).toBe("pointyCircle");
+    });
+
+    it("reads the default value when the input's value isn't a valid option", () => {
+        const input = createTextInput("NZL_WLG");
+        const setting = new StringSetting("currentRegion", input, ["SMART", "NZL_AKL"]);
+
+        expect(setting.value).toBe("SMART");
+
+        setting.value = "SMART";
+
+        expect(input.value).toBe("SMART");
+    });
+
+    it("reads the default value when the filter rejects the option", () => {
+        const input = createTextInput("AUS_SYD");
+        const setting = new StringSetting("currentRegion", input, ["SMART", "AUS_SYD", "NZL_AKL"]);
+
+        setting.setFilter(option => option === "NZL_AKL");
+
+        expect(setting.value).toBe("SMART");
+
+        setting.value = "NZL_AKL";
+
+        expect(setting.value).toBe("NZL_AKL");
+    });
+
+    it("only allows the filter to be set once", () => {
+        const setting = new StringSetting("currentRegion", createTextInput("SMART"), ["SMART", "NZL_AKL"]);
+
+        setting.setFilter(() => true);
+
+        expect(() => setting.setFilter(() => true)).toThrow("Filter is already set");
     });
 });
 
@@ -81,7 +113,7 @@ describe("Setting change listeners", () => {
     });
 
     it("notifies change listeners, but not user change listeners, when set in code", () => {
-        const setting = new StringSetting("currentRegion", createTextInput("SMART"));
+        const setting = new StringSetting("currentRegion", createTextInput("SMART"), ["SMART", "NZL_AKL"]);
         const listener = vi.fn();
         const userListener = vi.fn();
         setting.addChangeListener(listener, false);
