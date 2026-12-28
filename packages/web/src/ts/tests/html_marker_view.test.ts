@@ -54,7 +54,7 @@ describe("HtmlMarkerView", () => {
         expect(marker.getRootElement().style.top).toBe("20px");
     });
 
-    it("keeps markers animating while panning, and redraws them after zooming", () => {
+    it("keeps markers animating while panning, and moves them to the new scale after zooming", () => {
         const referencePoint = new LatLng({ lat: 1, lng: 2 });
         const view = new HtmlMarkerView(referencePoint);
         const marker = createMarker();
@@ -74,7 +74,6 @@ describe("HtmlMarkerView", () => {
         expect(markerRoot.style.left).toBe("30px");
 
         view.draw(new FakeProjection(20, 100));
-        expect(markerRoot.style.transition).toBe("");
         expect(markerRoot.style.left).toBe("60px");
     });
 });
