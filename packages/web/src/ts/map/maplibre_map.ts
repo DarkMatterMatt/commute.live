@@ -2,7 +2,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { LatLng } from "@commutelive/common";
 import { type AddLayerObject, GeoJSONSource, Map as MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import { LatLng as GeometryLatLng, Point } from "../geometry";
-import { nearestLng } from "../helpers";
+import { normalizeLng } from "../helpers";
 import HtmlMarkerView, { type MarkerViewProjection } from "../html_marker_view";
 import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from "./map";
 import workerUrl from "./maplibre_worker?worker&url";
@@ -328,7 +328,7 @@ class MarkerProjection implements MarkerViewProjection {
 
     public readonly fromLatLngToDivPixel = (latLng: GeometryLatLng): Point => {
         // the copy of the world nearest the center, which is the one in view
-        const lng = nearestLng(latLng.lng, this.map.getCenter().lng);
+        const lng = normalizeLng(latLng.lng, this.map.getCenter().lng);
         const { x, y } = this.map.project([lng, latLng.lat]);
         return new Point({ x, y });
     };

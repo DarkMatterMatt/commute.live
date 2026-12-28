@@ -12,6 +12,10 @@ export async function loadMapLibrary(
             return options => new GoogleMapAdapter(options);
         }
         case "maplibre": {
+            // some devices don't have WebGL2, which MapLibre needs
+            if (document.createElement("canvas").getContext("webgl2") == null) {
+                return loadMapLibrary("google", googleMapsKey);
+            }
             const { MapLibreMapAdapter } = await import("./maplibre_map");
             return options => new MapLibreMapAdapter(options);
         }

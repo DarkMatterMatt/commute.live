@@ -186,22 +186,6 @@ function onGeolocationError(err: GeolocationPositionError) {
         hideError();
     }
 
-    const savedMapProvider = state.readSavedSetting("mapProvider");
-    const mapProvider = isMapProvider(savedMapProvider)
-        ? savedMapProvider
-        : settings.getSetting("mapProvider").defaultValue;
-    let createMap: (options: MapOptions) => MapView;
-    try {
-        createMap = await loadMapLibrary(mapProvider, process.env.GMAPS_KEY ?? "");
-    }
-    catch (e) {
-        console.error(e);
-        showError("The map failed to load, retrying in 5 seconds...");
-        await sleep(5000);
-        window.location.reload();
-        return;
-    }
-
     // server is offline
     while (!await api.isOnline()) {
         showError("Connecting to server failed, retrying automatically...");
@@ -217,6 +201,21 @@ function onGeolocationError(err: GeolocationPositionError) {
 
     const { map: { center, zoom } } = await state.load();
 
+    if (!isMapProvider(settings.getVal("mapProvider"))) {
+        settings.setVal("mapProvider", settings.getSetting("mapProvider").defaultValue);
+    }
+    let createMap: (options: MapOptions) => MapView;
+    try {
+        createMap = await loadMapLibrary(settings.getVal("mapProvider"), process.env.GMAPS_KEY ?? "");
+    }
+    catch (e) {
+        console.error(e);
+        showError("The map failed to load, retrying in 5 seconds...");
+        await sleep(5000);
+        window.location.reload();
+        return;
+    }
+
     settings.getSetting("darkMode").addChangeListener(v => setClass(document.body, "theme-dark", v));
     if (!largeScreen()) {
         showNav();
@@ -231,22 +230,7 @@ function onGeolocationError(err: GeolocationPositionError) {
         simpleFeatures: settings.getVal("simpleMapFeatures"),
     });
 
-    settings.setVal("mapProvider", mapProvider);
-
-    let map: MapView;
-    try {
-        map = createMap({ container: $map, center, zoom, theme: getMapTheme() });
-    }
-    catch (e) {
-        if (mapProvider === "google") {
-            throw e;
-        }
-        // MapLibre needs WebGL2, which some devices don't have
-        console.error(e);
-        settings.setVal("mapProvider", "google");
-        window.location.reload();
-        return;
-    }
+    const map = createMap({ container: $map, center, zoom, theme: getMapTheme() });
     state.setMap(map);
     state.setActiveRegionsElem($activeRoutes);
     state.setActiveRegionAttributionsElem($activeRouteAttributions);

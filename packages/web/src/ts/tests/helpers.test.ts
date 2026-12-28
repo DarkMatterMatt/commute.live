@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { afterRepaint, isEmptyObject, nearestLng, queue } from "../helpers";
+import { afterRepaint, isEmptyObject, normalizeLng, queue } from "../helpers";
 
 describe("isEmptyObject", () => {
     it("is true for a plain object without keys", () => {
@@ -49,12 +49,12 @@ describe("deferred calls", () => {
     });
 });
 
-describe("nearestLng", () => {
+describe("normalizeLng", () => {
     it("moves a longitude across the antimeridian when the reference is on the other side", () => {
-        expect(nearestLng(174.75, -179)).toBeCloseTo(-185.25);
+        expect(normalizeLng(174.75, -179)).toBeCloseTo(-185.25);
     });
 
     it("keeps a longitude that is already nearest", () => {
-        expect(nearestLng(174.75, 179)).toBe(174.75);
+        expect(normalizeLng(174.75, 179)).toBe(174.75);
     });
 });
