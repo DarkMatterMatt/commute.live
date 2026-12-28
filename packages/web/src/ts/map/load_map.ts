@@ -2,7 +2,7 @@ import type { MapOptions, MapView } from "./map";
 
 export async function loadMapLibrary(googleMapsKey: string): Promise<(options: MapOptions) => MapView> {
     await loadGoogleMapsApi(googleMapsKey);
-    // HtmlMarkerView extends a Google Maps class, so it can only be imported after the API loads
+    // Its marker overlay extends a Google Maps class, so import it after the API loads
     const { GoogleMapAdapter } = await import("./google_map");
     return options => new GoogleMapAdapter(options);
 }
