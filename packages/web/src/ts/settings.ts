@@ -1,5 +1,4 @@
-import type { RegionCode } from "@commutelive/common";
-import type Api from "./api";
+import type { RegionCode, RegionsDataResult } from "@commutelive/common";
 import { BooleanSetting, StringSetting } from "./setting";
 
 function getInput(id: string): HTMLInputElement {
@@ -48,9 +47,7 @@ export class Settings {
         return instance;
     }
 
-    public async init(api: Api) {
-        // load regions from API
-        const regions = await api.queryRegions();
+    public setRegions(regions: RegionsDataResult): void {
         const currentRegion = this.getSetting("currentRegion");
         for (const region of regions) {
             const option = document.createElement("option");
