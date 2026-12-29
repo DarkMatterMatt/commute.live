@@ -9,7 +9,7 @@ import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from
 import { MapLibreLocation } from "./location";
 import { MapLibreOverlays } from "./overlays";
 import { MapLibrePolyline } from "./polyline";
-import { addParkLayers, getStyle, setSimpleFeatures } from "./themes";
+import { getStyle } from "./themes";
 
 const TILE_SIZE = 512;
 
@@ -27,17 +27,14 @@ export class MapLibreMapAdapter implements MapView {
 
     private readonly overlays: MapLibreOverlays;
 
-    private theme: MapTheme;
-
     private location: MapLibreLocation | undefined;
 
     public constructor({ container, center, zoom, theme }: MapOptions) {
-        this.theme = theme;
         // MapLibre looks for its worker beside its own file, which isn't where Vite puts it
         setWorkerUrl(workerUrl);
         this.map = new MapLibreMap({
             container,
-            style: getStyle(theme.darkMode).url,
+            ...getStyle(theme),
             center: [center.lng, center.lat],
             zoom: zoom - GOOGLE_ZOOM_OFFSET,
             // vehicle icons point north-up, so keep the map north-up and flat
@@ -50,11 +47,6 @@ export class MapLibreMapAdapter implements MapView {
         this.map.touchZoomRotate.disableRotation();
         this.map.keyboard.disableRotation();
 
-        this.map.on("style.load", () => {
-            const style = getStyle(this.theme.darkMode);
-            addParkLayers(this.map, style);
-            setSimpleFeatures(this.map, style, this.theme.simpleFeatures);
-        });
         this.overlays = new MapLibreOverlays(this.map);
 
         this.markerView = new HtmlMarkerView(new GeometryLatLng(center));
@@ -78,17 +70,10 @@ export class MapLibreMapAdapter implements MapView {
     }
 
     public setTheme(theme: MapTheme): void {
-        const darkModeChanged = theme.darkMode !== this.theme.darkMode;
-        this.theme = theme;
-
-        if (darkModeChanged) {
-            // a full reload, rather than a diff, so the style.load listeners run again
-            this.overlays.styleChanging();
-            this.map.setStyle(getStyle(theme.darkMode).url, { diff: false });
-        }
-        else {
-            setSimpleFeatures(this.map, getStyle(theme.darkMode), theme.simpleFeatures);
-        }
+        const { style, globalState } = getStyle(theme);
+        // a full reload, rather than a diff, so the overlays are added again
+        this.overlays.styleChanging();
+        this.map.setStyle(style, { diff: false, globalState });
     }
 
     public setZoomControl(visible: boolean): void {

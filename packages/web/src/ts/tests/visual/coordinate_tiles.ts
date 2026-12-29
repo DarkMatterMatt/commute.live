@@ -9,16 +9,16 @@ const TILE_PATTERN = /!1m4!1i(\d+)!2i(\d+)!3i(\d+)!/;
 // The base map layer is !2m3!1e0; other layers draw on top of it
 const BASE_LAYER_PATTERN = /!2m3!1e0!/;
 
-const COORDINATE_TILES_URL = "https://coordinate-tiles.test";
+const OPENFREEMAP_URL = "https://tiles.openfreemap.org";
+const EMPTY_TILES_PATH = "/empty/";
 
-/** A MapLibre style that draws the coordinate tiles, at the same tile size and zoom as Google's. */
-const COORDINATE_STYLE = {
-    version: 8,
-    sources: {
-        coordinates: { type: "raster", tiles: [`${COORDINATE_TILES_URL}/{z}/{x}/{y}`], tileSize: TILE_SIZE },
-    },
-    layers: [{ id: "coordinates", type: "raster", source: "coordinates", paint: { "raster-fade-duration": 0 } }],
-};
+// A 1×1 transparent PNG, for OpenFreeMap's sprite sheet
+const EMPTY_PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+);
+
+const CORS = { "Access-Control-Allow-Origin": "*" };
 
 const TRANSPARENT_TILE = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}"/>`;
 
@@ -66,13 +66,13 @@ async function svgToPng(page: Page, svg: string): Promise<Buffer> {
 // Maps draws tiles onto a canvas, so they need to be a bitmap format and allowed across origins
 async function fulfillTile(page: Page, route: Route, svg: string) {
     const body = await svgToPng(page, svg);
-    return route.fulfill({ body, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" } });
+    return route.fulfill({ body, contentType: "image/png", headers: CORS });
 }
 
 /**
- * Replaces Google's and OpenFreeMap's map tiles with plain tiles labelled with their coordinates,
- * so screenshots don't change when the maps are updated, and a route or marker that moves shows
- * against the labels. Returns the coordinate tiles served, as zoom/x/y.
+ * Replaces Google's map tiles with plain tiles labelled with their coordinates, and OpenFreeMap's
+ * with empty ones, so screenshots don't change when the maps are updated. On Google's tiles, a
+ * route or marker that moves shows against the labels. Returns the tiles served, as zoom/x/y.
  */
 export async function useCoordinateTiles(page: Page): Promise<string[]> {
     const servedTiles: string[] = [];
@@ -94,11 +94,22 @@ export async function useCoordinateTiles(page: Page): Promise<string[]> {
         return fulfillTile(page, route, coordinateTileSvg(zoom, x, y));
     });
 
-    await page.route("https://tiles.openfreemap.org/styles/*", route => route.fulfill({ json: COORDINATE_STYLE }));
-    await page.route(`${COORDINATE_TILES_URL}/**`, route => {
-        const [zoom, x, y] = new URL(route.request().url()).pathname.slice(1).split("/").map(Number);
-        servedTiles.push(`${zoom}/${x}/${y}`);
-        return fulfillTile(page, route, coordinateTileSvg(zoom, x, y));
+    await page.route(`${OPENFREEMAP_URL}/**`, route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/planet") {
+            const tiles = [`${OPENFREEMAP_URL}${EMPTY_TILES_PATH}{z}/{x}/{y}`];
+            return route.fulfill({ json: { tilejson: "3.0.0", tiles, maxzoom: 14 }, headers: CORS });
+        }
+        if (path.startsWith(EMPTY_TILES_PATH)) {
+            servedTiles.push(path.slice(EMPTY_TILES_PATH.length));
+            return route.fulfill({ body: "", headers: CORS });
+        }
+        if (path.startsWith("/sprites/")) {
+            return path.endsWith(".png")
+                ? route.fulfill({ body: EMPTY_PNG, contentType: "image/png", headers: CORS })
+                : route.fulfill({ json: {}, headers: CORS });
+        }
+        return route.fulfill({ status: 404, headers: CORS });
     });
 
     return servedTiles;
