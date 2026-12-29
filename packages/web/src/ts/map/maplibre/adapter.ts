@@ -9,7 +9,7 @@ import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from
 import { MapLibreLocation } from "./location";
 import { MapLibreOverlays } from "./overlays";
 import { MapLibrePolyline } from "./polyline";
-import { getStyle } from "./themes";
+import { loadStyle } from "./themes";
 
 const TILE_SIZE = 512;
 
@@ -27,6 +27,8 @@ export class MapLibreMapAdapter implements MapView {
 
     private readonly overlays: MapLibreOverlays;
 
+    private theme: MapTheme | undefined;
+
     private location: MapLibreLocation | undefined;
 
     public constructor({ container, center, zoom, theme }: MapOptions) {
@@ -34,7 +36,6 @@ export class MapLibreMapAdapter implements MapView {
         setWorkerUrl(workerUrl);
         this.map = new MapLibreMap({
             container,
-            ...getStyle(theme),
             center: [center.lng, center.lat],
             zoom: zoom - GOOGLE_ZOOM_OFFSET,
             // vehicle icons point north-up, so keep the map north-up and flat
@@ -54,6 +55,8 @@ export class MapLibreMapAdapter implements MapView {
         const markerProjection = new MarkerProjection(this.map);
         this.markerView.draw(markerProjection);
         this.map.on("move", () => this.markerView.draw(markerProjection));
+
+        this.setTheme(theme);
     }
 
     public getCenter(): LatLng {
@@ -70,10 +73,16 @@ export class MapLibreMapAdapter implements MapView {
     }
 
     public setTheme(theme: MapTheme): void {
-        const { style, globalState } = getStyle(theme);
-        // a full reload, rather than a diff, so the overlays are added again
-        this.overlays.styleChanging();
-        this.map.setStyle(style, { diff: false, globalState });
+        this.theme = theme;
+        void loadStyle(theme.darkMode).then(style => {
+            // a later theme may have loaded first
+            if (theme !== this.theme) {
+                return;
+            }
+            // a full reload, rather than a diff, so the overlays are added again
+            this.overlays.styleChanging();
+            this.map.setStyle(style, { diff: false, globalState: { simple: theme.simpleFeatures } });
+        });
     }
 
     public setZoomControl(visible: boolean): void {
