@@ -2,8 +2,8 @@ import type { StyleSpecification } from "maplibre-gl";
 
 /**
  * @license
- * Copied from https://tiles.openfreemap.org/styles/liberty, with a `simple` global state that
- * hides some layers. The original's licence:
+ * Based on https://tiles.openfreemap.org/styles/liberty, recoloured to match Google Maps'
+ * standard map, with a `simple` global state that hides some layers. The original's licence:
  *
  * ## Code License
  *
@@ -69,35 +69,17 @@ import type { StyleSpecification } from "maplibre-gl";
  * Roboto is licensed under the [Apache License, Version
  * 2.0](https://github.com/google/roboto/blob/master/LICENSE).
  */
-export const LIBERTY = {
+export const LIGHT = {
     version: 8,
     state: { simple: { default: false } },
-    sources: {
-        ne2_shaded: {
-            maxzoom: 6,
-            tileSize: 256,
-            tiles: ["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"],
-            type: "raster",
-        },
-        openmaptiles: {
-            type: "vector",
-            url: "https://tiles.openfreemap.org/planet",
-        },
-    },
+    sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
     sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     layers: [
         {
             id: "background",
             type: "background",
-            paint: { "background-color": "#f8f4f0" },
-        },
-        {
-            id: "natural_earth",
-            type: "raster",
-            source: "ne2_shaded",
-            maxzoom: 7,
-            paint: { "raster-opacity": ["interpolate", ["exponential", 1.5], ["zoom"], 0, 0.6, 6, 0.1] },
+            paint: { "background-color": "#f6f4f4" },
         },
         {
             "id": "park",
@@ -105,7 +87,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "park",
             "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-            "paint": { "fill-color": "#d8e8c8", "fill-opacity": 0.7, "fill-outline-color": "rgba(95, 208, 100, 1)" },
+            "paint": { "fill-color": "#c2f0d4", "fill-opacity": 1, "fill-outline-color": "#ade4c8" },
         },
         {
             "id": "park_outline",
@@ -113,26 +95,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "park",
             "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-            "paint": { "line-color": "rgba(228, 241, 215, 1)", "line-dasharray": [1, 1.5] },
-        },
-        {
-            "id": "landuse_residential",
-            "type": "fill",
-            "source": "openmaptiles",
-            "source-layer": "landuse",
-            "maxzoom": 12,
-            "filter": ["==", ["get", "class"], "residential"],
-            "paint": {
-                "fill-color": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    9,
-                    "hsla(0,3%,85%,0.84)",
-                    12,
-                    "hsla(35,57%,88%,0.49)",
-                ],
-            },
+            "paint": { "line-color": "#ade4c8", "line-dasharray": [1, 1.5] },
         },
         {
             "id": "landcover_wood",
@@ -140,7 +103,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landcover",
             "filter": ["==", ["get", "class"], "wood"],
-            "paint": { "fill-antialias": false, "fill-color": "hsla(98,61%,72%,0.7)", "fill-opacity": 0.4 },
+            "paint": { "fill-antialias": false, "fill-color": "#c2f0d4" },
         },
         {
             "id": "landcover_grass",
@@ -148,7 +111,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landcover",
             "filter": ["==", ["get", "class"], "grass"],
-            "paint": { "fill-antialias": false, "fill-color": "rgba(176, 213, 154, 1)", "fill-opacity": 0.3 },
+            "paint": { "fill-antialias": false, "fill-color": "#c2f0d4" },
         },
         {
             "id": "landcover_ice",
@@ -156,7 +119,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landcover",
             "filter": ["==", ["get", "class"], "ice"],
-            "paint": { "fill-antialias": false, "fill-color": "rgba(224, 236, 236, 1)", "fill-opacity": 0.8 },
+            "paint": { "fill-antialias": false, "fill-color": "#f6f4f4", "fill-opacity": 0.8 },
         },
         {
             "id": "landcover_wetland",
@@ -168,8 +131,8 @@ export const LIBERTY = {
             "paint": {
                 "fill-antialias": true,
                 "fill-opacity": 0.8,
-                "fill-pattern": "wetland_bg_11",
                 "fill-translate-anchor": "map",
+                "fill-color": "#c2f0d4",
             },
         },
         {
@@ -178,7 +141,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landuse",
             "filter": ["==", ["get", "class"], "pitch"],
-            "paint": { "fill-color": "#DEE3CD" },
+            "paint": { "fill-color": "#a8e6c4" },
         },
         {
             "id": "landuse_track",
@@ -186,7 +149,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landuse",
             "filter": ["==", ["get", "class"], "track"],
-            "paint": { "fill-color": "#DEE3CD" },
+            "paint": { "fill-color": "#a8e6c4" },
         },
         {
             "id": "landuse_cemetery",
@@ -194,7 +157,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landuse",
             "filter": ["==", ["get", "class"], "cemetery"],
-            "paint": { "fill-color": "hsl(75,37%,81%)" },
+            "paint": { "fill-color": "#c2f0d4" },
         },
         {
             "id": "landuse_hospital",
@@ -202,15 +165,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landuse",
             "filter": ["==", ["get", "class"], "hospital"],
-            "paint": { "fill-color": "#fde" },
-        },
-        {
-            "id": "landuse_school",
-            "type": "fill",
-            "source": "openmaptiles",
-            "source-layer": "landuse",
-            "filter": ["==", ["get", "class"], "school"],
-            "paint": { "fill-color": "rgb(236,238,204)" },
+            "paint": { "fill-color": "#fce8e6" },
         },
         {
             "id": "waterway_tunnel",
@@ -219,7 +174,7 @@ export const LIBERTY = {
             "source-layer": "waterway",
             "filter": ["==", ["get", "brunnel"], "tunnel"],
             "paint": {
-                "line-color": "#a0c8f0",
+                "line-color": "#90d8ee",
                 "line-dasharray": [3, 3],
                 "line-gap-width": ["interpolate", ["linear"], ["zoom"], 12, 0, 20, 6],
                 "line-opacity": 1,
@@ -234,7 +189,7 @@ export const LIBERTY = {
             "filter": ["all", ["==", ["get", "class"], "river"], ["!=", ["get", "brunnel"], "tunnel"]],
             "layout": { "line-cap": "round" },
             "paint": {
-                "line-color": "#a0c8f0",
+                "line-color": "#90d8ee",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 0.5, 20, 6],
             },
         },
@@ -246,7 +201,7 @@ export const LIBERTY = {
             "filter": ["all", ["!=", ["get", "class"], "river"], ["!=", ["get", "brunnel"], "tunnel"]],
             "layout": { "line-cap": "round" },
             "paint": {
-                "line-color": "#a0c8f0",
+                "line-color": "#90d8ee",
                 "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 13, 0.5, 20, 6],
             },
         },
@@ -256,7 +211,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "water",
             "filter": ["!=", ["get", "brunnel"], "tunnel"],
-            "paint": { "fill-color": "rgb(158,189,255)" },
+            "paint": { "fill-color": "#90d8ee" },
         },
         {
             "id": "landcover_sand",
@@ -264,7 +219,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "landcover",
             "filter": ["==", ["get", "class"], "sand"],
-            "paint": { "fill-color": "rgba(247, 239, 195, 1)" },
+            "paint": { "fill-color": "#f6f4f4" },
         },
         {
             "id": "aeroway_fill",
@@ -273,7 +228,7 @@ export const LIBERTY = {
             "source-layer": "aeroway",
             "minzoom": 11,
             "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-            "paint": { "fill-color": "rgba(229, 228, 224, 1)", "fill-opacity": 0.7 },
+            "paint": { "fill-color": "#e8eaed", "fill-opacity": 0.7 },
         },
         {
             "id": "aeroway_runway",
@@ -287,7 +242,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "runway"],
             ],
             "paint": {
-                "line-color": "#f0ede9",
+                "line-color": "#ffffff",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 3, 20, 16],
             },
         },
@@ -303,7 +258,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "taxiway"],
             ],
             "paint": {
-                "line-color": "#f0ede9",
+                "line-color": "#ffffff",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 0.5, 20, 6],
             },
         },
@@ -320,7 +275,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-dasharray": [0.5, 0.25],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
@@ -337,7 +292,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#cfcdca",
+                "line-color": "#c3ced6",
                 "line-dasharray": [0.5, 0.25],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
             },
@@ -350,7 +305,7 @@ export const LIBERTY = {
             "filter": ["all", ["==", ["get", "ramp"], 1], ["==", ["get", "brunnel"], "tunnel"]],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
         },
@@ -366,7 +321,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#cfcdca",
+                "line-color": "#c3ced6",
                 "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 15],
             },
@@ -383,7 +338,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
             },
         },
@@ -399,7 +354,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
         },
@@ -416,7 +371,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-dasharray": [0.5, 0.25],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
@@ -433,7 +388,7 @@ export const LIBERTY = {
                 ["match", ["get", "class"], ["path", "pedestrian"], true, false],
             ],
             "paint": {
-                "line-color": "hsl(0,0%,100%)",
+                "line-color": "#e3e8ec",
                 "line-dasharray": [1, 0.75],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 0.5, 20, 10],
             },
@@ -451,7 +406,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fc8",
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -467,7 +422,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
             },
         },
@@ -479,7 +434,7 @@ export const LIBERTY = {
             "filter": ["all", ["==", ["get", "ramp"], 1], ["==", ["get", "brunnel"], "tunnel"]],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff4c6",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -495,7 +450,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 11.5],
             },
         },
@@ -511,7 +466,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff4c6",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 7, 0.5, 20, 10],
             },
         },
@@ -527,7 +482,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff4c6",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -544,7 +499,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#ffdaa6",
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -559,7 +514,7 @@ export const LIBERTY = {
                 ["match", ["get", "class"], ["rail"], true, false],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -571,7 +526,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "rail"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -588,7 +543,7 @@ export const LIBERTY = {
                 ["match", ["get", "class"], ["transit"], true, false],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -600,7 +555,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "transit"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -612,7 +567,7 @@ export const LIBERTY = {
             "source": "openmaptiles",
             "source-layer": "transportation",
             "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-            "paint": { "fill-pattern": "pedestrian_polygon" },
+            "paint": { "fill-color": "#d9e1e7" },
         },
         {
             "id": "road_motorway_link_casing",
@@ -628,7 +583,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
         },
@@ -644,7 +599,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#cfcdca",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
             },
         },
@@ -662,7 +617,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
         },
@@ -680,7 +635,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#cfcdca",
+                "line-color": "#c3ced6",
                 "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 20],
             },
@@ -698,7 +653,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
             },
         },
@@ -714,7 +669,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
         },
@@ -732,7 +687,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
         },
@@ -750,7 +705,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "hsl(0,0%,100%)",
+                "line-color": "#e3e8ec",
                 "line-dasharray": [1, 0.7],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 1, 20, 10],
             },
@@ -769,7 +724,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#fc8",
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -785,7 +740,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
             },
         },
@@ -803,7 +758,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -820,7 +775,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 18],
             },
         },
@@ -836,7 +791,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 8, 0.5, 20, 13],
             },
         },
@@ -852,7 +807,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -870,7 +825,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": ["interpolate", ["linear"], ["zoom"], 5, "hsl(26,87%,62%)", 6, "#fc8"],
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -885,7 +840,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "rail"],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -901,7 +856,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "rail"],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -918,7 +873,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "transit"],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -934,7 +889,7 @@ export const LIBERTY = {
                 ["==", ["get", "class"], "transit"],
             ],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -948,6 +903,7 @@ export const LIBERTY = {
             "minzoom": 16,
             "filter": ["==", ["get", "oneway"], 1],
             "layout": { "icon-image": "arrow", "symbol-placement": "line" },
+            "paint": {},
         },
         {
             "id": "road_one_way_arrow_opposite",
@@ -957,6 +913,7 @@ export const LIBERTY = {
             "minzoom": 16,
             "filter": ["==", ["get", "oneway"], -1],
             "layout": { "icon-image": "arrow", "icon-rotate": 180, "symbol-placement": "line" },
+            "paint": {},
         },
         {
             "id": "bridge_motorway_link_casing",
@@ -971,7 +928,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
         },
@@ -987,7 +944,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#cfcdca",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
             },
         },
@@ -999,7 +956,7 @@ export const LIBERTY = {
             "filter": ["all", ["==", ["get", "class"], "link"], ["==", ["get", "brunnel"], "bridge"]],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
             },
         },
@@ -1015,7 +972,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "hsl(36,6%,74%)",
+                "line-color": "#c3ced6",
                 "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 25],
             },
@@ -1032,7 +989,7 @@ export const LIBERTY = {
                 ["match", ["get", "class"], ["path", "pedestrian"], true, false],
             ],
             "paint": {
-                "line-color": "hsl(35,6%,80%)",
+                "line-color": "#c3ced6",
                 "line-dasharray": [1, 0],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 1.5, 20, 18],
             },
@@ -1049,7 +1006,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
             },
         },
@@ -1065,7 +1022,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#c3ced6",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
         },
@@ -1082,7 +1039,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#e9ac77",
+                "line-color": "#7a94b0",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
             },
         },
@@ -1098,7 +1055,7 @@ export const LIBERTY = {
                 ["match", ["get", "class"], ["path", "pedestrian"], true, false],
             ],
             "paint": {
-                "line-color": "hsl(0,0%,100%)",
+                "line-color": "#e3e8ec",
                 "line-dasharray": [1, 0.3],
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 0.5, 20, 10],
             },
@@ -1116,7 +1073,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fc8",
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -1132,7 +1089,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
             },
         },
@@ -1144,7 +1101,7 @@ export const LIBERTY = {
             "filter": ["all", ["==", ["get", "class"], "link"], ["==", ["get", "brunnel"], "bridge"]],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
             },
         },
@@ -1160,7 +1117,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fff",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 18],
             },
         },
@@ -1176,7 +1133,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 7, 0.5, 20, 10],
             },
         },
@@ -1192,7 +1149,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fea",
+                "line-color": "#d9e1e7",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -1209,7 +1166,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-join": "round" },
             "paint": {
-                "line-color": "#fc8",
+                "line-color": "#8aa4bf",
                 "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
             },
         },
@@ -1220,7 +1177,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "class"], "rail"], ["==", ["get", "brunnel"], "bridge"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -1232,7 +1189,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "class"], "rail"], ["==", ["get", "brunnel"], "bridge"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -1245,7 +1202,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "class"], "transit"], ["==", ["get", "brunnel"], "bridge"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
             },
             "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -1257,7 +1214,7 @@ export const LIBERTY = {
             "source-layer": "transportation",
             "filter": ["all", ["==", ["get", "class"], "transit"], ["==", ["get", "brunnel"], "bridge"]],
             "paint": {
-                "line-color": "#bbb",
+                "line-color": "#b0bec5",
                 "line-dasharray": [0.2, 8],
                 "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
             },
@@ -1270,32 +1227,7 @@ export const LIBERTY = {
             "source-layer": "building",
             "minzoom": 13,
             "maxzoom": 14,
-            "paint": {
-                "fill-color": "hsl(35,8%,85%)",
-                "fill-outline-color": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    13,
-                    "hsla(35,6%,79%,0.32)",
-                    14,
-                    "hsl(35,6%,79%)",
-                ],
-            },
-        },
-        {
-            "id": "building-3d",
-            "type": "fill-extrusion",
-            "source": "openmaptiles",
-            "source-layer": "building",
-            "minzoom": 14,
-            "filter": ["!", ["has", "hide_3d"]],
-            "paint": {
-                "fill-extrusion-base": ["get", "render_min_height"],
-                "fill-extrusion-color": "hsl(35,8%,85%)",
-                "fill-extrusion-height": ["get", "render_height"],
-                "fill-extrusion-opacity": 0.8,
-            },
+            "paint": { "fill-color": "#e8e9ed", "fill-outline-color": "#dadce0" },
         },
         {
             "id": "boundary_3",
@@ -1313,7 +1245,7 @@ export const LIBERTY = {
                 ["!", ["has", "claimed_by"]],
             ],
             "paint": {
-                "line-color": "hsl(0,0%,70%)",
+                "line-color": "#9aa0a6",
                 "line-dasharray": [1, 1],
                 "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 11, 2],
             },
@@ -1332,7 +1264,7 @@ export const LIBERTY = {
             ],
             "layout": { "line-cap": "round", "line-join": "round" },
             "paint": {
-                "line-color": "hsl(248,1%,41%)",
+                "line-color": "#9aa0a6",
                 "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 4, 1],
                 "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3],
             },
@@ -1344,7 +1276,7 @@ export const LIBERTY = {
             "source-layer": "boundary",
             "filter": ["all", ["!=", ["get", "maritime"], 1], ["==", ["get", "disputed"], 1]],
             "paint": {
-                "line-color": "hsl(248,1%,41%)",
+                "line-color": "#9aa0a6",
                 "line-dasharray": [1, 2],
                 "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3],
             },
@@ -1370,7 +1302,7 @@ export const LIBERTY = {
                 "text-max-width": 5,
                 "text-size": 14,
             },
-            "paint": { "text-color": "#74aee9", "text-halo-color": "rgba(255,255,255,0.7)", "text-halo-width": 1.5 },
+            "paint": { "text-color": "#3f7f97", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
         },
         {
             "id": "water_name_point_label",
@@ -1390,7 +1322,7 @@ export const LIBERTY = {
                 "text-max-width": 5,
                 "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 8, 14],
             },
-            "paint": { "text-color": "#495e91", "text-halo-color": "rgba(255,255,255,0.7)", "text-halo-width": 1.5 },
+            "paint": { "text-color": "#3f7f97", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
         },
         {
             "id": "water_name_line_label",
@@ -1412,7 +1344,7 @@ export const LIBERTY = {
                 "text-max-width": 5,
                 "text-size": 14,
             },
-            "paint": { "text-color": "#495e91", "text-halo-color": "rgba(255,255,255,0.7)", "text-halo-width": 1.5 },
+            "paint": { "text-color": "#3f7f97", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
         },
         {
             "id": "poi_r20",
@@ -1424,7 +1356,36 @@ export const LIBERTY = {
                 "all",
                 ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false],
                 [">=", ["get", "rank"], 20],
-                ["any", ["!", ["global-state", "simple"]], ["==", ["get", "class"], "park"]],
+                [
+                    "any",
+                    ["==", ["get", "class"], "park"],
+                    [
+                        "all",
+                        ["!", ["global-state", "simple"]],
+                        [
+                            "match",
+                            ["get", "class"],
+                            [
+                                "park",
+                                "cemetery",
+                                "college",
+                                "school",
+                                "hospital",
+                                "town_hall",
+                                "library",
+                                "place_of_worship",
+                                "police",
+                                "fire_station",
+                                "stadium",
+                                "sports_centre",
+                                "swimming",
+                                "golf",
+                            ],
+                            true,
+                            false,
+                        ],
+                    ],
+                ],
             ],
             "layout": {
                 "icon-image": [
@@ -1447,7 +1408,7 @@ export const LIBERTY = {
                 "text-size": 12,
             },
             "paint": {
-                "text-color": "#666",
+                "text-color": ["match", ["get", "class"], "park", "#1e8e3e", "#546e7a"],
                 "text-halo-blur": 0.5,
                 "text-halo-color": "#ffffff",
                 "text-halo-width": 1,
@@ -1464,7 +1425,36 @@ export const LIBERTY = {
                 ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false],
                 [">=", ["get", "rank"], 7],
                 ["<", ["get", "rank"], 20],
-                ["any", ["!", ["global-state", "simple"]], ["==", ["get", "class"], "park"]],
+                [
+                    "any",
+                    ["==", ["get", "class"], "park"],
+                    [
+                        "all",
+                        ["!", ["global-state", "simple"]],
+                        [
+                            "match",
+                            ["get", "class"],
+                            [
+                                "park",
+                                "cemetery",
+                                "college",
+                                "school",
+                                "hospital",
+                                "town_hall",
+                                "library",
+                                "place_of_worship",
+                                "police",
+                                "fire_station",
+                                "stadium",
+                                "sports_centre",
+                                "swimming",
+                                "golf",
+                            ],
+                            true,
+                            false,
+                        ],
+                    ],
+                ],
             ],
             "layout": {
                 "icon-image": [
@@ -1487,7 +1477,7 @@ export const LIBERTY = {
                 "text-size": 12,
             },
             "paint": {
-                "text-color": "#666",
+                "text-color": ["match", ["get", "class"], "park", "#1e8e3e", "#546e7a"],
                 "text-halo-blur": 0.5,
                 "text-halo-color": "#ffffff",
                 "text-halo-width": 1,
@@ -1504,7 +1494,36 @@ export const LIBERTY = {
                 ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false],
                 [">=", ["get", "rank"], 1],
                 ["<", ["get", "rank"], 7],
-                ["any", ["!", ["global-state", "simple"]], ["==", ["get", "class"], "park"]],
+                [
+                    "any",
+                    ["==", ["get", "class"], "park"],
+                    [
+                        "all",
+                        ["!", ["global-state", "simple"]],
+                        [
+                            "match",
+                            ["get", "class"],
+                            [
+                                "park",
+                                "cemetery",
+                                "college",
+                                "school",
+                                "hospital",
+                                "town_hall",
+                                "library",
+                                "place_of_worship",
+                                "police",
+                                "fire_station",
+                                "stadium",
+                                "sports_centre",
+                                "swimming",
+                                "golf",
+                            ],
+                            true,
+                            false,
+                        ],
+                    ],
+                ],
             ],
             "layout": {
                 "icon-image": [
@@ -1527,7 +1546,7 @@ export const LIBERTY = {
                 "text-size": 12,
             },
             "paint": {
-                "text-color": "#666",
+                "text-color": ["match", ["get", "class"], "park", "#1e8e3e", "#546e7a"],
                 "text-halo-blur": 0.5,
                 "text-halo-color": "#ffffff",
                 "text-halo-width": 1,
@@ -1555,57 +1574,11 @@ export const LIBERTY = {
                 "text-size": 12,
             },
             "paint": {
-                "text-color": "#2e5a80",
+                "text-color": "#4e6e8e",
                 "text-halo-blur": 0.5,
                 "text-halo-color": "#ffffff",
                 "text-halo-width": 1,
             },
-        },
-        {
-            "id": "highway-name-path",
-            "type": "symbol",
-            "source": "openmaptiles",
-            "source-layer": "transportation_name",
-            "minzoom": 15.5,
-            "filter": ["==", ["get", "class"], "path"],
-            "layout": {
-                "symbol-placement": "line",
-                "text-field": [
-                    "case",
-                    ["has", "name:nonlatin"],
-                    ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]],
-                    ["coalesce", ["get", "name_en"], ["get", "name"]],
-                ],
-                "text-font": ["Noto Sans Regular"],
-                "text-rotation-alignment": "map",
-                "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13],
-            },
-            "paint": { "text-color": "hsl(30,23%,62%)", "text-halo-color": "#f8f4f0", "text-halo-width": 0.5 },
-        },
-        {
-            "id": "highway-name-minor",
-            "type": "symbol",
-            "source": "openmaptiles",
-            "source-layer": "transportation_name",
-            "minzoom": 15,
-            "filter": [
-                "all",
-                ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
-                ["match", ["get", "class"], ["minor", "service", "track"], true, false],
-            ],
-            "layout": {
-                "symbol-placement": "line",
-                "text-field": [
-                    "case",
-                    ["has", "name:nonlatin"],
-                    ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]],
-                    ["coalesce", ["get", "name_en"], ["get", "name"]],
-                ],
-                "text-font": ["Noto Sans Regular"],
-                "text-rotation-alignment": "map",
-                "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13],
-            },
-            "paint": { "text-color": "#666", "text-halo-blur": 0.5, "text-halo-width": 1 },
         },
         {
             "id": "highway-name-major",
@@ -1626,78 +1599,11 @@ export const LIBERTY = {
                 "text-rotation-alignment": "map",
                 "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13],
             },
-            "paint": { "text-color": "#666", "text-halo-blur": 0.5, "text-halo-width": 1 },
-        },
-        {
-            "id": "highway-shield-non-us",
-            "type": "symbol",
-            "source": "openmaptiles",
-            "source-layer": "transportation_name",
-            "minzoom": 8,
-            "filter": [
-                "all",
-                ["<=", ["get", "ref_length"], 6],
-                ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
-                ["match", ["get", "network"], ["us-highway", "us-interstate", "us-state"], false, true],
-            ],
-            "layout": {
-                "icon-image": ["concat", "road_", ["get", "ref_length"]],
-                "icon-rotation-alignment": "viewport",
-                "icon-size": 1,
-                "symbol-placement": ["step", ["zoom"], "point", 11, "line"],
-                "symbol-spacing": 200,
-                "text-field": ["to-string", ["get", "ref"]],
-                "text-font": ["Noto Sans Regular"],
-                "text-rotation-alignment": "viewport",
-                "text-size": 10,
-            },
-        },
-        {
-            "id": "highway-shield-us-interstate",
-            "type": "symbol",
-            "source": "openmaptiles",
-            "source-layer": "transportation_name",
-            "minzoom": 7,
-            "filter": [
-                "all",
-                ["<=", ["get", "ref_length"], 6],
-                ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
-                ["match", ["get", "network"], ["us-interstate"], true, false],
-            ],
-            "layout": {
-                "icon-image": ["concat", ["get", "network"], "_", ["get", "ref_length"]],
-                "icon-rotation-alignment": "viewport",
-                "icon-size": 1,
-                "symbol-placement": ["step", ["zoom"], "point", 7, "line", 8, "line"],
-                "symbol-spacing": 200,
-                "text-field": ["to-string", ["get", "ref"]],
-                "text-font": ["Noto Sans Regular"],
-                "text-rotation-alignment": "viewport",
-                "text-size": 10,
-            },
-        },
-        {
-            "id": "road_shield_us",
-            "type": "symbol",
-            "source": "openmaptiles",
-            "source-layer": "transportation_name",
-            "minzoom": 9,
-            "filter": [
-                "all",
-                ["<=", ["get", "ref_length"], 6],
-                ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
-                ["match", ["get", "network"], ["us-highway", "us-state"], true, false],
-            ],
-            "layout": {
-                "icon-image": ["concat", ["get", "network"], "_", ["get", "ref_length"]],
-                "icon-rotation-alignment": "viewport",
-                "icon-size": 1,
-                "symbol-placement": ["step", ["zoom"], "point", 11, "line"],
-                "symbol-spacing": 200,
-                "text-field": ["to-string", ["get", "ref"]],
-                "text-font": ["Noto Sans Regular"],
-                "text-rotation-alignment": "viewport",
-                "text-size": 10,
+            "paint": {
+                "text-color": "#455a64",
+                "text-halo-blur": 0.5,
+                "text-halo-width": 1,
+                "text-halo-color": "#ffffff",
             },
         },
         {
@@ -1725,7 +1631,7 @@ export const LIBERTY = {
                 "text-size": 12,
             },
             "paint": {
-                "text-color": "#666",
+                "text-color": ["match", ["get", "class"], "park", "#1e8e3e", "#546e7a"],
                 "text-halo-blur": 0.5,
                 "text-halo-color": "#ffffff",
                 "text-halo-width": 1,
@@ -1758,7 +1664,12 @@ export const LIBERTY = {
                 "text-transform": "uppercase",
                 "visibility": ["case", ["global-state", "simple"], "none", "visible"],
             },
-            "paint": { "text-color": "#333", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_village",
@@ -1783,7 +1694,12 @@ export const LIBERTY = {
                 "text-max-width": 8,
                 "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 10, 11, 12],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_town",
@@ -1808,7 +1724,12 @@ export const LIBERTY = {
                 "text-max-width": 8,
                 "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 12, 11, 14],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_state",
@@ -1831,7 +1752,12 @@ export const LIBERTY = {
                 "text-size": ["interpolate", ["linear"], ["zoom"], 5, 10, 8, 14],
                 "text-transform": "uppercase",
             },
-            "paint": { "text-color": "#333", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_city",
@@ -1857,7 +1783,12 @@ export const LIBERTY = {
                 "text-offset": [0, -0.1],
                 "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 11, 7, 13, 11, 18],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_city_capital",
@@ -1883,7 +1814,12 @@ export const LIBERTY = {
                 "text-offset": [0, -0.2],
                 "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 12, 7, 14, 11, 20],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_country_3",
@@ -1904,7 +1840,12 @@ export const LIBERTY = {
                 "text-max-width": 6.25,
                 "text-size": ["interpolate", ["linear"], ["zoom"], 3, 9, 7, 17],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_country_2",
@@ -1924,7 +1865,12 @@ export const LIBERTY = {
                 "text-max-width": 6.25,
                 "text-size": ["interpolate", ["linear"], ["zoom"], 2, 9, 5, 17],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
         {
             "id": "label_country_1",
@@ -1944,7 +1890,12 @@ export const LIBERTY = {
                 "text-max-width": 6.25,
                 "text-size": ["interpolate", ["linear"], ["zoom"], 1, 9, 4, 17],
             },
-            "paint": { "text-color": "#000", "text-halo-blur": 1, "text-halo-color": "#fff", "text-halo-width": 1 },
+            "paint": {
+                "text-color": "#3c4043",
+                "text-halo-blur": 1,
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1,
+            },
         },
     ],
 } satisfies StyleSpecification;
