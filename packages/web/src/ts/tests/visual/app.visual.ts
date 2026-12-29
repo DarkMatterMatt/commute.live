@@ -21,7 +21,15 @@ const TEST_STYLES = `
     .html-marker > div { opacity: 1 !important; transition: none !important; }
 `;
 
-function stateHash({ darkMode, hideAbout }: { darkMode: boolean; hideAbout: boolean }): string {
+type MapProvider = "google" | "maplibre";
+
+interface StateOptions {
+    darkMode: boolean;
+    hideAbout: boolean;
+    mapProvider: MapProvider;
+}
+
+function stateHash({ darkMode, hideAbout, mapProvider }: StateOptions): string {
     const state = {
         version: 4,
         // routes that don't overlap, as overlapping routes stack in the order their requests finish
@@ -34,6 +42,7 @@ function stateHash({ darkMode, hideAbout }: { darkMode: boolean; hideAbout: bool
             darkMode,
             showZoom: false,
             hideAbout,
+            mapProvider,
             simpleMapFeatures: true,
         },
         map: [-36.864373, 174.766635, 13],
@@ -41,13 +50,16 @@ function stateHash({ darkMode, hideAbout }: { darkMode: boolean; hideAbout: bool
     return LZString.compressToEncodedURIComponent(JSON.stringify(state));
 }
 
-async function openApp(page: Page, { darkMode = true, hideAbout = true } = {}) {
+async function openApp(
+    page: Page,
+    { darkMode = true, hideAbout = true, mapProvider = "google" }: Partial<StateOptions> = {},
+) {
     await serveApp(page);
     const unknownRequests = await useFakeApi(page);
     const servedTiles = await useCoordinateTiles(page);
     await page.clock.setFixedTime(VEHICLES_UPDATED_AT);
 
-    await page.goto(`${APP_URL}#${stateHash({ darkMode, hideAbout })}`);
+    await page.goto(`${APP_URL}#${stateHash({ darkMode, hideAbout, mapProvider })}`);
     await page.addStyleTag({ content: TEST_STYLES });
     await expect(page.locator(".html-marker")).toHaveCount(13);
     await page.waitForLoadState("networkidle");
@@ -59,7 +71,7 @@ async function openOfflinePage(page: Page, { darkMode }: { darkMode: boolean }) 
     await serveApp(page);
     // stops the page probing for a connection and reloading
     await page.clock.install();
-    await page.goto(`${APP_URL}offline.html#${stateHash({ darkMode, hideAbout: true })}`);
+    await page.goto(`${APP_URL}offline.html#${stateHash({ darkMode, hideAbout: true, mapProvider: "google" })}`);
     await page.waitForLoadState("networkidle");
 }
 
@@ -73,6 +85,12 @@ test.describe("desktop", () => {
     test("map", async ({ page }) => {
         await openApp(page);
         await expectScreenshot(page, ["desktop", "map.png"]);
+    });
+
+    test("map with MapLibre", async ({ page }) => {
+        await openApp(page, { mapProvider: "maplibre" });
+        await expect(page.locator("#map .maplibregl-canvas")).toBeVisible();
+        await expectScreenshot(page, ["desktop", "maplibre", "map.png"]);
     });
 
     test("routes panel", async ({ page }) => {
@@ -112,6 +130,12 @@ test.describe("mobile", () => {
     test("map", async ({ page }) => {
         await openApp(page);
         await expectScreenshot(page, ["mobile", "map.png"]);
+    });
+
+    test("map with MapLibre", async ({ page }) => {
+        await openApp(page, { mapProvider: "maplibre" });
+        await expect(page.locator("#map .maplibregl-canvas")).toBeVisible();
+        await expectScreenshot(page, ["mobile", "maplibre", "map.png"]);
     });
 
     test("routes tab", async ({ page }) => {
