@@ -1,4 +1,5 @@
 import type { RegionCode, RegionsDataResult } from "@commutelive/common";
+import { MAP_PROVIDERS } from "./map/map";
 import { BooleanSetting, StringSetting } from "./setting";
 
 function getInput(id: string): HTMLInputElement {
@@ -15,6 +16,7 @@ const SETTINGS = [
     ),
     new BooleanSetting("darkMode", getInput("sw-dark-mode")),
     new BooleanSetting("simpleMapFeatures", getInput("sw-simple-map-features")),
+    new StringSetting("mapProvider", getInput("s-map-provider"), MAP_PROVIDERS),
     new BooleanSetting("hideAbout", getInput("sw-hide-about")),
     new BooleanSetting("showMenuToggle", getInput("sw-show-menu-toggle")),
     new BooleanSetting("showLocation", getInput("sw-show-location")),

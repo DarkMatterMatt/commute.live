@@ -186,18 +186,6 @@ function onGeolocationError(err: GeolocationPositionError) {
         hideError();
     }
 
-    let createMap: (options: MapOptions) => MapView;
-    try {
-        createMap = await loadMapLibrary(process.env.GMAPS_KEY ?? "");
-    }
-    catch (e) {
-        console.error(e);
-        showError("Google Maps failed to load, retrying in 5 seconds...");
-        await sleep(5000);
-        window.location.reload();
-        return;
-    }
-
     // server is offline
     while (!await api.isOnline()) {
         showError("Connecting to server failed, retrying automatically...");
@@ -212,6 +200,18 @@ function onGeolocationError(err: GeolocationPositionError) {
     settings.setRegions(await api.queryRegions());
 
     const { map: { center, zoom } } = await state.load();
+
+    let createMap: (options: MapOptions) => MapView;
+    try {
+        createMap = await loadMapLibrary(settings.getVal("mapProvider"), process.env.GMAPS_KEY ?? "");
+    }
+    catch (e) {
+        console.error(e);
+        showError("The map failed to load, retrying in 5 seconds...");
+        await sleep(5000);
+        window.location.reload();
+        return;
+    }
 
     settings.getSetting("darkMode").addChangeListener(v => setClass(document.body, "theme-dark", v));
     if (!largeScreen()) {
@@ -237,6 +237,8 @@ function onGeolocationError(err: GeolocationPositionError) {
     /*
      * Add settings event listeners
      */
+
+    settings.getSetting("mapProvider").addChangeListener(() => window.location.reload(), false);
 
     map.onIdle((center, zoom) => {
         state.save("map", [center.lat, center.lng, zoom]);

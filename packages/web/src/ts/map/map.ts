@@ -1,6 +1,10 @@
 import type { LatLng } from "@commutelive/common";
 import type HtmlMarker from "../html_marker";
 
+export const MAP_PROVIDERS = ["google", "maplibre"] as const;
+
+export type MapProvider = typeof MAP_PROVIDERS[number];
+
 export interface MapTheme {
     darkMode: boolean;
     /** Hides points of interest and other clutter. */
@@ -10,6 +14,7 @@ export interface MapTheme {
 export interface MapOptions {
     container: HTMLElement;
     center: LatLng;
+    /** The world is 256 × 2^zoom pixels wide, as in Google Maps. */
     zoom: number;
     theme: MapTheme;
 }
@@ -40,7 +45,10 @@ export interface MapView {
     getCenter(): LatLng;
     panTo(position: LatLng): void;
 
-    /** Calls the listener after the map stops moving. */
+    /**
+     * Calls the listener after the map stops moving.
+     * The world is 256 × 2^zoom pixels wide, as in Google Maps.
+     */
     onIdle(listener: (center: LatLng, zoom: number) => void): void;
 
     setTheme(theme: MapTheme): void;
