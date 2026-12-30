@@ -1,32 +1,34 @@
 import type { StyleSpecification } from "maplibre-gl";
 
+export type HexColor = `#${string}`;
+
 export interface Palette {
-    land: string;
-    park: string;
-    parkOutline: string;
-    pitch: string;
-    hospital: string;
-    water: string;
-    aeroway: string;
-    runway: string;
-    road: string;
-    roadCasing: string;
-    highway: string;
-    highwayCasing: string;
-    path: string;
-    transit: string;
-    building: string;
-    buildingOutline: string;
-    boundary: string;
-    textHalo: string;
-    place: string;
-    locality: string;
-    poi: string;
-    parkLabel: string;
-    transitLabel: string;
-    roadLabel: string;
-    waterLabel: string;
-    waterHalo: string;
+    land: HexColor;
+    park: HexColor;
+    parkOutline: HexColor;
+    pitch: HexColor;
+    hospital: HexColor;
+    water: HexColor;
+    aeroway: HexColor;
+    runway: HexColor;
+    road: HexColor;
+    roadCasing: HexColor;
+    highway: HexColor;
+    highwayCasing: HexColor;
+    path: HexColor;
+    transit: HexColor;
+    building: HexColor;
+    buildingOutline: HexColor;
+    boundary: HexColor;
+    textHalo: HexColor;
+    place: HexColor;
+    locality: HexColor;
+    poi: HexColor;
+    parkLabel: HexColor;
+    transitLabel: HexColor;
+    roadLabel: HexColor;
+    waterLabel: HexColor;
+    waterHalo: HexColor;
 }
 
 /**
