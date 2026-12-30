@@ -2,7 +2,8 @@ import type { StyleSpecification } from "maplibre-gl";
 
 export type HexColor = `#${string}`;
 
-export interface Palette {
+// type aliases, not interfaces, so Object.entries keeps the value types
+export type Palette = {
     land: HexColor;
     park: HexColor;
     parkOutline: HexColor;
@@ -29,7 +30,9 @@ export interface Palette {
     roadLabel: HexColor;
     waterLabel: HexColor;
     waterHalo: HexColor;
-}
+};
+
+export type GlobalState = Palette & { simple: boolean };
 
 /**
  * @license
@@ -100,22 +103,26 @@ export interface Palette {
  * Roboto is licensed under the [Apache License, Version
  * 2.0](https://github.com/google/roboto/blob/master/LICENSE).
  */
-export function createStyle(palette: Palette): StyleSpecification {
+export function createStyle(state: GlobalState): StyleSpecification {
     return {
         version: 8,
-        state: { simple: { default: false } },
+        state: Object.fromEntries(Object.entries(state).map(([key, value]) => [key, { default: value }])),
         sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
         sprite: "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
         glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
         layers: [
-            { id: "background", type: "background", paint: { "background-color": palette.land } },
+            { id: "background", type: "background", paint: { "background-color": ["global-state", "land"] } },
             {
                 "id": "park",
                 "type": "fill",
                 "source": "openmaptiles",
                 "source-layer": "park",
                 "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-                "paint": { "fill-color": palette.park, "fill-opacity": 1, "fill-outline-color": palette.parkOutline },
+                "paint": {
+                    "fill-color": ["global-state", "park"],
+                    "fill-opacity": 1,
+                    "fill-outline-color": ["global-state", "parkOutline"],
+                },
             },
             {
                 "id": "park_outline",
@@ -123,7 +130,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "park",
                 "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-                "paint": { "line-color": palette.parkOutline, "line-dasharray": [1, 1.5] },
+                "paint": { "line-color": ["global-state", "parkOutline"], "line-dasharray": [1, 1.5] },
             },
             {
                 "id": "landcover_wood",
@@ -131,7 +138,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landcover",
                 "filter": ["==", ["get", "class"], "wood"],
-                "paint": { "fill-antialias": false, "fill-color": palette.park },
+                "paint": { "fill-antialias": false, "fill-color": ["global-state", "park"] },
             },
             {
                 "id": "landcover_grass",
@@ -139,7 +146,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landcover",
                 "filter": ["==", ["get", "class"], "grass"],
-                "paint": { "fill-antialias": false, "fill-color": palette.park },
+                "paint": { "fill-antialias": false, "fill-color": ["global-state", "park"] },
             },
             {
                 "id": "landcover_ice",
@@ -147,7 +154,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landcover",
                 "filter": ["==", ["get", "class"], "ice"],
-                "paint": { "fill-antialias": false, "fill-color": palette.land, "fill-opacity": 0.8 },
+                "paint": { "fill-antialias": false, "fill-color": ["global-state", "land"], "fill-opacity": 0.8 },
             },
             {
                 "id": "landcover_wetland",
@@ -160,7 +167,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "fill-antialias": true,
                     "fill-opacity": 0.8,
                     "fill-translate-anchor": "map",
-                    "fill-color": palette.park,
+                    "fill-color": ["global-state", "park"],
                 },
             },
             {
@@ -169,7 +176,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landuse",
                 "filter": ["==", ["get", "class"], "pitch"],
-                "paint": { "fill-color": palette.pitch },
+                "paint": { "fill-color": ["global-state", "pitch"] },
             },
             {
                 "id": "landuse_track",
@@ -177,7 +184,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landuse",
                 "filter": ["==", ["get", "class"], "track"],
-                "paint": { "fill-color": palette.pitch },
+                "paint": { "fill-color": ["global-state", "pitch"] },
             },
             {
                 "id": "landuse_cemetery",
@@ -185,7 +192,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landuse",
                 "filter": ["==", ["get", "class"], "cemetery"],
-                "paint": { "fill-color": palette.park },
+                "paint": { "fill-color": ["global-state", "park"] },
             },
             {
                 "id": "landuse_hospital",
@@ -193,7 +200,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landuse",
                 "filter": ["==", ["get", "class"], "hospital"],
-                "paint": { "fill-color": palette.hospital },
+                "paint": { "fill-color": ["global-state", "hospital"] },
             },
             {
                 "id": "waterway_tunnel",
@@ -202,7 +209,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "waterway",
                 "filter": ["==", ["get", "brunnel"], "tunnel"],
                 "paint": {
-                    "line-color": palette.water,
+                    "line-color": ["global-state", "water"],
                     "line-dasharray": [3, 3],
                     "line-gap-width": ["interpolate", ["linear"], ["zoom"], 12, 0, 20, 6],
                     "line-opacity": 1,
@@ -217,7 +224,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["==", ["get", "class"], "river"], ["!=", ["get", "brunnel"], "tunnel"]],
                 "layout": { "line-cap": "round" },
                 "paint": {
-                    "line-color": palette.water,
+                    "line-color": ["global-state", "water"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 0.5, 20, 6],
                 },
             },
@@ -229,7 +236,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["!=", ["get", "class"], "river"], ["!=", ["get", "brunnel"], "tunnel"]],
                 "layout": { "line-cap": "round" },
                 "paint": {
-                    "line-color": palette.water,
+                    "line-color": ["global-state", "water"],
                     "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 13, 0.5, 20, 6],
                 },
             },
@@ -239,7 +246,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "water",
                 "filter": ["!=", ["get", "brunnel"], "tunnel"],
-                "paint": { "fill-color": palette.water },
+                "paint": { "fill-color": ["global-state", "water"] },
             },
             {
                 "id": "landcover_sand",
@@ -247,7 +254,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "landcover",
                 "filter": ["==", ["get", "class"], "sand"],
-                "paint": { "fill-color": palette.land },
+                "paint": { "fill-color": ["global-state", "land"] },
             },
             {
                 "id": "aeroway_fill",
@@ -256,7 +263,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "aeroway",
                 "minzoom": 11,
                 "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-                "paint": { "fill-color": palette.aeroway, "fill-opacity": 0.7 },
+                "paint": { "fill-color": ["global-state", "aeroway"], "fill-opacity": 0.7 },
             },
             {
                 "id": "aeroway_runway",
@@ -270,7 +277,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "runway"],
                 ],
                 "paint": {
-                    "line-color": palette.runway,
+                    "line-color": ["global-state", "runway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 3, 20, 16],
                 },
             },
@@ -286,7 +293,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "taxiway"],
                 ],
                 "paint": {
-                    "line-color": palette.runway,
+                    "line-color": ["global-state", "runway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 11, 0.5, 20, 6],
                 },
             },
@@ -303,7 +310,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-dasharray": [0.5, 0.25],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
@@ -320,7 +327,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-dasharray": [0.5, 0.25],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
                 },
@@ -333,7 +340,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["==", ["get", "ramp"], 1], ["==", ["get", "brunnel"], "tunnel"]],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
             },
@@ -349,7 +356,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 15],
                 },
@@ -366,7 +373,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
                 },
             },
@@ -382,7 +389,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
             },
@@ -399,7 +406,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-dasharray": [0.5, 0.25],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
@@ -416,7 +423,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["match", ["get", "class"], ["path", "pedestrian"], true, false],
                 ],
                 "paint": {
-                    "line-color": palette.path,
+                    "line-color": ["global-state", "path"],
                     "line-dasharray": [1, 0.75],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 0.5, 20, 10],
                 },
@@ -434,7 +441,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -450,7 +457,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
                 },
             },
@@ -462,7 +469,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["==", ["get", "ramp"], 1], ["==", ["get", "brunnel"], "tunnel"]],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -478,7 +485,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 11.5],
                 },
             },
@@ -494,7 +501,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 7, 0.5, 20, 10],
                 },
             },
@@ -510,7 +517,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -527,7 +534,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -542,7 +549,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["match", ["get", "class"], ["rail"], true, false],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -554,7 +561,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "rail"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -571,7 +578,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["match", ["get", "class"], ["transit"], true, false],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -583,7 +590,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "transit"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -595,7 +602,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source": "openmaptiles",
                 "source-layer": "transportation",
                 "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-                "paint": { "fill-color": palette.road },
+                "paint": { "fill-color": ["global-state", "road"] },
             },
             {
                 "id": "road_motorway_link_casing",
@@ -611,7 +618,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
             },
@@ -627,7 +634,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
                 },
             },
@@ -645,7 +652,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
             },
@@ -663,7 +670,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 20],
                 },
@@ -681,7 +688,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
                 },
             },
@@ -697,7 +704,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
             },
@@ -715,7 +722,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
             },
@@ -733,7 +740,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.path,
+                    "line-color": ["global-state", "path"],
                     "line-dasharray": [1, 0.7],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 1, 20, 10],
                 },
@@ -752,7 +759,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -768,7 +775,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
                 },
             },
@@ -786,7 +793,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -803,7 +810,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 18],
                 },
             },
@@ -819,7 +826,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 8, 0.5, 20, 13],
                 },
             },
@@ -835,7 +842,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -853,7 +860,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -868,7 +875,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "rail"],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -884,7 +891,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "rail"],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -901,7 +908,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "transit"],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -917,7 +924,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["==", ["get", "class"], "transit"],
                 ],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -956,7 +963,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
             },
@@ -972,7 +979,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 16, 4, 20, 11],
                 },
             },
@@ -984,7 +991,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["==", ["get", "class"], "link"], ["==", ["get", "brunnel"], "bridge"]],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 1, 13, 3, 14, 4, 20, 15],
                 },
             },
@@ -1000,7 +1007,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.5, 1],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12, 0.5, 13, 1, 14, 4, 20, 25],
                 },
@@ -1017,7 +1024,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["match", ["get", "class"], ["path", "pedestrian"], true, false],
                 ],
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-dasharray": [1, 0],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 1.5, 20, 18],
                 },
@@ -1034,7 +1041,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1.5, 20, 17],
                 },
             },
@@ -1050,7 +1057,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.roadCasing,
+                    "line-color": ["global-state", "roadCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
             },
@@ -1067,7 +1074,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highwayCasing,
+                    "line-color": ["global-state", "highwayCasing"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0.4, 6, 0.7, 7, 1.75, 20, 22],
                 },
             },
@@ -1083,7 +1090,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["match", ["get", "class"], ["path", "pedestrian"], true, false],
                 ],
                 "paint": {
-                    "line-color": palette.path,
+                    "line-color": ["global-state", "path"],
                     "line-dasharray": [1, 0.3],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 14, 0.5, 20, 10],
                 },
@@ -1101,7 +1108,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -1117,7 +1124,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15.5, 0, 16, 2, 20, 7.5],
                 },
             },
@@ -1129,7 +1136,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "filter": ["all", ["==", ["get", "class"], "link"], ["==", ["get", "brunnel"], "bridge"]],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 12.5, 0, 13, 1.5, 14, 2.5, 20, 11.5],
                 },
             },
@@ -1145,7 +1152,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13.5, 0, 14, 2.5, 20, 18],
                 },
             },
@@ -1161,7 +1168,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 6.5, 0, 7, 0.5, 20, 10],
                 },
             },
@@ -1177,7 +1184,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.road,
+                    "line-color": ["global-state", "road"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -1194,7 +1201,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-join": "round" },
                 "paint": {
-                    "line-color": palette.highway,
+                    "line-color": ["global-state", "highway"],
                     "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 5, 0, 7, 1, 20, 18],
                 },
             },
@@ -1205,7 +1212,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "class"], "rail"], ["==", ["get", "brunnel"], "bridge"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -1217,7 +1224,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "class"], "rail"], ["==", ["get", "brunnel"], "bridge"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -1230,7 +1237,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "class"], "transit"], ["==", ["get", "brunnel"], "bridge"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.4, 15, 0.75, 20, 2],
                 },
                 "layout": { visibility: ["case", ["global-state", "simple"], "none", "visible"] },
@@ -1242,7 +1249,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "transportation",
                 "filter": ["all", ["==", ["get", "class"], "transit"], ["==", ["get", "brunnel"], "bridge"]],
                 "paint": {
-                    "line-color": palette.transit,
+                    "line-color": ["global-state", "transit"],
                     "line-dasharray": [0.2, 8],
                     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 15, 3, 20, 8],
                 },
@@ -1255,7 +1262,10 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "building",
                 "minzoom": 13,
                 "maxzoom": 14,
-                "paint": { "fill-color": palette.building, "fill-outline-color": palette.buildingOutline },
+                "paint": {
+                    "fill-color": ["global-state", "building"],
+                    "fill-outline-color": ["global-state", "buildingOutline"],
+                },
             },
             {
                 "id": "boundary_3",
@@ -1273,7 +1283,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                     ["!", ["has", "claimed_by"]],
                 ],
                 "paint": {
-                    "line-color": palette.boundary,
+                    "line-color": ["global-state", "boundary"],
                     "line-dasharray": [1, 1],
                     "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 11, 2],
                 },
@@ -1292,7 +1302,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 ],
                 "layout": { "line-cap": "round", "line-join": "round" },
                 "paint": {
-                    "line-color": palette.boundary,
+                    "line-color": ["global-state", "boundary"],
                     "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 4, 1],
                     "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3],
                 },
@@ -1304,7 +1314,7 @@ export function createStyle(palette: Palette): StyleSpecification {
                 "source-layer": "boundary",
                 "filter": ["all", ["!=", ["get", "maritime"], 1], ["==", ["get", "disputed"], 1]],
                 "paint": {
-                    "line-color": palette.boundary,
+                    "line-color": ["global-state", "boundary"],
                     "line-dasharray": [1, 2],
                     "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3],
                 },
@@ -1331,8 +1341,8 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 14,
                 },
                 "paint": {
-                    "text-color": palette.waterLabel,
-                    "text-halo-color": palette.waterHalo,
+                    "text-color": ["global-state", "waterLabel"],
+                    "text-halo-color": ["global-state", "waterHalo"],
                     "text-halo-width": 1.5,
                 },
             },
@@ -1355,8 +1365,8 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 8, 14],
                 },
                 "paint": {
-                    "text-color": palette.waterLabel,
-                    "text-halo-color": palette.waterHalo,
+                    "text-color": ["global-state", "waterLabel"],
+                    "text-halo-color": ["global-state", "waterHalo"],
                     "text-halo-width": 1.5,
                 },
             },
@@ -1381,8 +1391,8 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 14,
                 },
                 "paint": {
-                    "text-color": palette.waterLabel,
-                    "text-halo-color": palette.waterHalo,
+                    "text-color": ["global-state", "waterLabel"],
+                    "text-halo-color": ["global-state", "waterHalo"],
                     "text-halo-width": 1.5,
                 },
             },
@@ -1448,9 +1458,15 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 12,
                 },
                 "paint": {
-                    "text-color": ["match", ["get", "class"], "park", palette.parkLabel, palette.poi],
+                    "text-color": [
+                        "match",
+                        ["get", "class"],
+                        "park",
+                        ["global-state", "parkLabel"],
+                        ["global-state", "poi"],
+                    ],
                     "text-halo-blur": 0.5,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1517,9 +1533,15 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 12,
                 },
                 "paint": {
-                    "text-color": ["match", ["get", "class"], "park", palette.parkLabel, palette.poi],
+                    "text-color": [
+                        "match",
+                        ["get", "class"],
+                        "park",
+                        ["global-state", "parkLabel"],
+                        ["global-state", "poi"],
+                    ],
                     "text-halo-blur": 0.5,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1586,9 +1608,15 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 12,
                 },
                 "paint": {
-                    "text-color": ["match", ["get", "class"], "park", palette.parkLabel, palette.poi],
+                    "text-color": [
+                        "match",
+                        ["get", "class"],
+                        "park",
+                        ["global-state", "parkLabel"],
+                        ["global-state", "poi"],
+                    ],
                     "text-halo-blur": 0.5,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1614,9 +1642,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 12,
                 },
                 "paint": {
-                    "text-color": palette.transitLabel,
+                    "text-color": ["global-state", "transitLabel"],
                     "text-halo-blur": 0.5,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1640,10 +1668,10 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13],
                 },
                 "paint": {
-                    "text-color": palette.roadLabel,
+                    "text-color": ["global-state", "roadLabel"],
                     "text-halo-blur": 0.5,
                     "text-halo-width": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                 },
             },
             {
@@ -1671,9 +1699,15 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": 12,
                 },
                 "paint": {
-                    "text-color": ["match", ["get", "class"], "park", palette.parkLabel, palette.poi],
+                    "text-color": [
+                        "match",
+                        ["get", "class"],
+                        "park",
+                        ["global-state", "parkLabel"],
+                        ["global-state", "poi"],
+                    ],
                     "text-halo-blur": 0.5,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1705,9 +1739,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "visibility": ["case", ["global-state", "simple"], "none", "visible"],
                 },
                 "paint": {
-                    "text-color": palette.place,
+                    "text-color": ["global-state", "place"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1735,9 +1769,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 10, 11, 12],
                 },
                 "paint": {
-                    "text-color": palette.locality,
+                    "text-color": ["global-state", "locality"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1765,9 +1799,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 12, 11, 14],
                 },
                 "paint": {
-                    "text-color": palette.locality,
+                    "text-color": ["global-state", "locality"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1793,9 +1827,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-transform": "uppercase",
                 },
                 "paint": {
-                    "text-color": palette.place,
+                    "text-color": ["global-state", "place"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1824,9 +1858,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 11, 7, 13, 11, 18],
                 },
                 "paint": {
-                    "text-color": palette.locality,
+                    "text-color": ["global-state", "locality"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1855,9 +1889,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 12, 7, 14, 11, 20],
                 },
                 "paint": {
-                    "text-color": palette.locality,
+                    "text-color": ["global-state", "locality"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1881,9 +1915,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["linear"], ["zoom"], 3, 9, 7, 17],
                 },
                 "paint": {
-                    "text-color": palette.place,
+                    "text-color": ["global-state", "place"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1906,9 +1940,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["linear"], ["zoom"], 2, 9, 5, 17],
                 },
                 "paint": {
-                    "text-color": palette.place,
+                    "text-color": ["global-state", "place"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },
@@ -1931,9 +1965,9 @@ export function createStyle(palette: Palette): StyleSpecification {
                     "text-size": ["interpolate", ["linear"], ["zoom"], 1, 9, 4, 17],
                 },
                 "paint": {
-                    "text-color": palette.place,
+                    "text-color": ["global-state", "place"],
                     "text-halo-blur": 1,
-                    "text-halo-color": palette.textHalo,
+                    "text-halo-color": ["global-state", "textHalo"],
                     "text-halo-width": 1,
                 },
             },

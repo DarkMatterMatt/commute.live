@@ -1,5 +1,6 @@
 import type { StyleSpecification } from "maplibre-gl";
-import { createStyle, type Palette } from "./style";
+import type { MapTheme } from "../map";
+import { createStyle, type GlobalState, type Palette } from "./style";
 
 /** Measured from Google Maps' standard map */
 const LIGHT: Palette = {
@@ -61,7 +62,11 @@ const DARK: Palette = {
     waterHalo: "#17263c",
 };
 
-/** Styles for OpenFreeMap, whose free OpenStreetMap tiles need no key: https://openfreemap.org */
-export function getStyle(darkMode: boolean): StyleSpecification {
-    return createStyle(darkMode ? DARK : LIGHT);
+export function getGlobalState({ darkMode, simpleFeatures }: MapTheme): GlobalState {
+    return { ...(darkMode ? DARK : LIGHT), simple: simpleFeatures };
+}
+
+/** A style for OpenFreeMap, whose free OpenStreetMap tiles need no key: https://openfreemap.org */
+export function getStyle(theme: MapTheme): StyleSpecification {
+    return createStyle(getGlobalState(theme));
 }

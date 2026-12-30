@@ -7,7 +7,7 @@ export interface Overlay {
     readonly createLayer: (id: string) => AddLayerObject;
 }
 
-/** GeoJSON layers over the map, which are added again when a style change drops them. */
+/** GeoJSON layers over the map, which wait for the style to load. */
 export class MapLibreOverlays {
     /** In drawing order. */
     private readonly overlays: Overlay[] = [];
@@ -17,15 +17,14 @@ export class MapLibreOverlays {
     private nextId = 0;
 
     public constructor(private readonly map: MapLibreMap) {
+        // MapLibre destroys the style when the WebGL context is lost, then rebuilds it with the overlays it had
+        map.on("webglcontextlost", () => {
+            this.styleLoaded = false;
+        });
         map.on("style.load", () => {
             this.styleLoaded = true;
             this.overlays.forEach(o => this.addToStyle(o));
         });
-    }
-
-    /** Call before replacing the style: overlays can't change until the new one loads. */
-    public styleChanging(): void {
-        this.styleLoaded = false;
     }
 
     public add(o: Omit<Overlay, "id">): Overlay {

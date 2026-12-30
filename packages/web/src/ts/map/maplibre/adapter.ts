@@ -9,7 +9,7 @@ import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from
 import { MapLibreLocation } from "./location";
 import { MapLibreOverlays } from "./overlays";
 import { MapLibrePolyline } from "./polyline";
-import { getStyle } from "./themes";
+import { getGlobalState, getStyle } from "./themes";
 
 const TILE_SIZE = 512;
 
@@ -27,13 +27,19 @@ export class MapLibreMapAdapter implements MapView {
 
     private readonly overlays: MapLibreOverlays;
 
+    private theme: MapTheme;
+
+    private styleLoaded = false;
+
     private location: MapLibreLocation | undefined;
 
     public constructor({ container, center, zoom, theme }: MapOptions) {
         // MapLibre looks for its worker beside its own file, which isn't where Vite puts it
         setWorkerUrl(workerUrl);
+        this.theme = theme;
         this.map = new MapLibreMap({
             container,
+            style: getStyle(theme),
             center: [center.lng, center.lat],
             zoom: zoom - GOOGLE_ZOOM_OFFSET,
             // vehicle icons point north-up, so keep the map north-up and flat
@@ -45,6 +51,15 @@ export class MapLibreMapAdapter implements MapView {
         });
         this.map.touchZoomRotate.disableRotation();
         this.map.keyboard.disableRotation();
+        this.map.on("webglcontextlost", () => {
+            this.styleLoaded = false;
+        });
+        this.map.on("style.load", () => {
+            this.styleLoaded = true;
+            // the theme may have changed while the style loaded, and a style rebuilt after a lost WebGL context
+            // starts from the theme it was created with
+            this.setTheme(this.theme);
+        });
 
         this.overlays = new MapLibreOverlays(this.map);
 
@@ -53,8 +68,6 @@ export class MapLibreMapAdapter implements MapView {
         const markerProjection = new MarkerProjection(this.map);
         this.markerView.draw(markerProjection);
         this.map.on("move", () => this.markerView.draw(markerProjection));
-
-        this.setTheme(theme);
     }
 
     public getCenter(): LatLng {
@@ -71,9 +84,14 @@ export class MapLibreMapAdapter implements MapView {
     }
 
     public setTheme(theme: MapTheme): void {
-        // a full reload, rather than a diff, so the overlays are added again
-        this.overlays.styleChanging();
-        this.map.setStyle(getStyle(theme.darkMode), { diff: false, globalState: { simple: theme.simpleFeatures } });
+        this.theme = theme;
+        // MapLibre throws if the global state changes before the style loads
+        if (!this.styleLoaded) {
+            return;
+        }
+        for (const [name, value] of Object.entries(getGlobalState(theme))) {
+            this.map.setGlobalStateProperty(name, value);
+        }
     }
 
     public setZoomControl(visible: boolean): void {
