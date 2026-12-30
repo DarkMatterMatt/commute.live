@@ -9,7 +9,7 @@ import type { MapOptions, MapPolyline, MapTheme, MapView, PolylineOptions } from
 import { MapLibreLocation } from "./location";
 import { MapLibreOverlays } from "./overlays";
 import { MapLibrePolyline } from "./polyline";
-import { loadStyle } from "./themes";
+import { getStyle } from "./themes";
 
 const TILE_SIZE = 512;
 
@@ -26,8 +26,6 @@ export class MapLibreMapAdapter implements MapView {
     private hasZoomControl = false;
 
     private readonly overlays: MapLibreOverlays;
-
-    private theme: MapTheme | undefined;
 
     private location: MapLibreLocation | undefined;
 
@@ -73,16 +71,9 @@ export class MapLibreMapAdapter implements MapView {
     }
 
     public setTheme(theme: MapTheme): void {
-        this.theme = theme;
-        void loadStyle(theme.darkMode).then(style => {
-            // a later theme may have loaded first
-            if (theme !== this.theme) {
-                return;
-            }
-            // a full reload, rather than a diff, so the overlays are added again
-            this.overlays.styleChanging();
-            this.map.setStyle(style, { diff: false, globalState: { simple: theme.simpleFeatures } });
-        });
+        // a full reload, rather than a diff, so the overlays are added again
+        this.overlays.styleChanging();
+        this.map.setStyle(getStyle(theme.darkMode), { diff: false, globalState: { simple: theme.simpleFeatures } });
     }
 
     public setZoomControl(visible: boolean): void {
